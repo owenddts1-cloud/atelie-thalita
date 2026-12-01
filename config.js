@@ -4,5 +4,5 @@
 window.ATELIE_CFG = {
   url: 'https://qcnckzzjsrlqouxqseej.supabase.co',
   chave: 'sb_publishable_ydhxtToErRogs5bZSbS8Zw__VAG-_mh',
-  site: 'https://makeupthalita.netlify.app'
+  site: 'https://makeupthalita.pages.dev'
 };

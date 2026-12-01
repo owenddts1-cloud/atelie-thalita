@@ -2,8 +2,8 @@
 
 Tudo fica num endereço só:
 
-- **Site:** `https://makeupthalita.netlify.app`
-- **App da Thalita:** `https://makeupthalita.netlify.app/app`
+- **Site:** `https://makeupthalita.pages.dev`
+- **App da Thalita:** `https://makeupthalita.pages.dev/app`
 
 O banco de dados é o Supabase (projeto `qcnckzzjsrlqouxqseej`). Ele já está criado, com as tabelas, a segurança, a pasta de fotos, os 6 serviços, as 37 fotos da galeria e os textos do site.
 
@@ -16,15 +16,15 @@ O banco de dados é o Supabase (projeto `qcnckzzjsrlqouxqseej`). Ele já está c
 | `config.js` | Endereço e chave pública do Supabase (usado pelo site e pelo app) |
 | `app/` | O app: agenda, clientes, documentos, financeiro, serviços, fotos, catálogo e site |
 | `supabase/schema.sql` | O banco inteiro. Pode rodar de novo sem perder nada |
-| `netlify.toml` | Configuração do Netlify |
+| `_headers` | Configuração de cache e segurança da Cloudflare |
 
 ## Passo 1. Criar o seu login no app (Supabase, 2 minutos)
 
 1. Abra o Supabase, entre no projeto e vá em **Authentication → Users → Add user → Create new user**.
 2. Coloque `lanuci321@gmail.com` e uma senha. Marque **Auto Confirm User** e clique em **Create user**.
 3. Ainda em Authentication, abra **URL Configuration**:
-   - **Site URL:** `https://makeupthalita.netlify.app/app/`
-   - **Redirect URLs:** adicione `https://makeupthalita.netlify.app/app/**`
+   - **Site URL:** `https://makeupthalita.pages.dev/app/`
+   - **Redirect URLs:** adicione `https://makeupthalita.pages.dev/app/**`
    - Clique em **Save**. Isso faz o "Esqueci a senha" funcionar.
 
 Para dar acesso à Thalita:
@@ -38,35 +38,36 @@ insert into public.equipe (email, nome) values ('EMAIL-DA-THALITA@gmail.com', 'T
 
 Só os e-mails dessa lista conseguem entrar no app. Mesmo que alguém crie uma conta, não vê nada.
 
-## Passo 2. Colocar no ar no Netlify (5 minutos)
+## Passo 2. Onde o site fica no ar (Cloudflare Pages, grátis e sem selo)
 
-1. Entre em https://app.netlify.com (pode entrar com o GitHub ou o Google).
-2. Vá em **Add new project → Deploy manually**, ou abra direto https://app.netlify.com/drop.
-3. Descompacte o zip e **arraste a pasta `atelie-thalita` inteira** para a área indicada.
-4. Quando terminar, abra **Project configuration → Change project name**, coloque `makeupthalita` e salve. O endereço vira `https://makeupthalita.netlify.app`.
+O site e o app ficam no projeto **makeupthalita** da Cloudflare Pages (`https://makeupthalita.pages.dev`).
 
-Se esse nome já estiver em uso, escolha outro, por exemplo `atelie-thalita-make`. Depois troque o endereço novo em três lugares:
+Para publicar uma versão nova:
+
+1. Entre em https://dash.cloudflare.com e abra **Workers & Pages → makeupthalita**.
+2. Clique em **Create deployment** (ou **Upload assets**).
+3. Arraste a pasta do site (ou o zip) e clique em **Deploy**.
+
+Textos, fotos, serviços e preços **não precisam disso**: a Thalita muda pelo app e o site atualiza sozinho.
+
+Para trocar o endereço, por exemplo para um domínio próprio, troque o endereço novo em três lugares:
 
 - no arquivo `config.js` (linha `site:`);
 - no app, aba **Site → Contato → Endereço do site**;
 - no Supabase, em **URL Configuration** (Passo 1).
 
-**Para atualizar depois:** em **Deploys**, arraste a pasta de novo. Textos, fotos, serviços e preços **não precisam disso**: a Thalita muda pelo app e o site atualiza sozinho.
+## Passo 3 (opcional). Ligar ao GitHub
 
-## Passo 3 (opcional). Ligar ao GitHub para atualizar sozinho
+Em **Workers & Pages → Create → Pages → Connect to Git**, escolha o repositório `owenddts1-cloud/atelie-thalita`.
 
-1. No repositório `owenddts1-cloud/atelie-thalita`, clique em **Add file → Upload files**.
-2. Arraste todo o conteúdo da pasta e clique em **Commit changes**. Se passar do limite de arquivos por envio, mande em duas partes, primeiro a pasta `img`.
-3. No Netlify: **Add new project → Import an existing project → GitHub →** escolha o repositório.
-   - Build command: vazio.
-   - Publish directory: `.`
-   - Clique em **Deploy**.
+- Build command: vazio.
+- Output directory: `/`
 
 A partir daí, toda mudança no GitHub vai para o ar sozinha.
 
 ## Passo 4. Instalar o app no celular da Thalita
 
-Abra `https://makeupthalita.netlify.app/app` no celular e faça login.
+Abra `https://makeupthalita.pages.dev/app` no celular e faça login.
 
 - **Android (Chrome):** menu ⋮ → **Adicionar à tela inicial**.
 - **iPhone (Safari):** botão compartilhar → **Adicionar à Tela de Início**.

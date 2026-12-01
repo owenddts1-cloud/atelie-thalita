@@ -2,8 +2,8 @@
 
 Tudo fica num endereço só:
 
-- **Site:** `https://atelie-thalita.netlify.app`
-- **App da Thalita:** `https://atelie-thalita.netlify.app/app`
+- **Site:** `https://makeupthalita.netlify.app`
+- **App da Thalita:** `https://makeupthalita.netlify.app/app`
 
 O banco de dados é o Supabase (projeto `qcnckzzjsrlqouxqseej`). Ele já está criado, com as tabelas, a segurança, a pasta de fotos, os 6 serviços, as 37 fotos da galeria e os textos do site.
 
@@ -23,8 +23,8 @@ O banco de dados é o Supabase (projeto `qcnckzzjsrlqouxqseej`). Ele já está c
 1. Abra o Supabase, entre no projeto e vá em **Authentication → Users → Add user → Create new user**.
 2. Coloque `lanuci321@gmail.com` e uma senha. Marque **Auto Confirm User** e clique em **Create user**.
 3. Ainda em Authentication, abra **URL Configuration**:
-   - **Site URL:** `https://atelie-thalita.netlify.app/app/`
-   - **Redirect URLs:** adicione `https://atelie-thalita.netlify.app/app/**`
+   - **Site URL:** `https://makeupthalita.netlify.app/app/`
+   - **Redirect URLs:** adicione `https://makeupthalita.netlify.app/app/**`
    - Clique em **Save**. Isso faz o "Esqueci a senha" funcionar.
 
 Para dar acesso à Thalita:
@@ -43,7 +43,7 @@ Só os e-mails dessa lista conseguem entrar no app. Mesmo que alguém crie uma c
 1. Entre em https://app.netlify.com (pode entrar com o GitHub ou o Google).
 2. Vá em **Add new project → Deploy manually**, ou abra direto https://app.netlify.com/drop.
 3. Descompacte o zip e **arraste a pasta `atelie-thalita` inteira** para a área indicada.
-4. Quando terminar, abra **Project configuration → Change project name**, coloque `atelie-thalita` e salve. O endereço vira `https://atelie-thalita.netlify.app`.
+4. Quando terminar, abra **Project configuration → Change project name**, coloque `makeupthalita` e salve. O endereço vira `https://makeupthalita.netlify.app`.
 
 Se esse nome já estiver em uso, escolha outro, por exemplo `atelie-thalita-make`. Depois troque o endereço novo em três lugares:
 
@@ -66,7 +66,7 @@ A partir daí, toda mudança no GitHub vai para o ar sozinha.
 
 ## Passo 4. Instalar o app no celular da Thalita
 
-Abra `https://atelie-thalita.netlify.app/app` no celular e faça login.
+Abra `https://makeupthalita.netlify.app/app` no celular e faça login.
 
 - **Android (Chrome):** menu ⋮ → **Adicionar à tela inicial**.
 - **iPhone (Safari):** botão compartilhar → **Adicionar à Tela de Início**.

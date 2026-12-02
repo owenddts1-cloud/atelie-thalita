@@ -1,4 +1,4 @@
-/* Estúdio Thalita Gabriela - conteúdo do site vindo do app (Supabase).
+/* Studio Thalita Gabriela - conteúdo do site vindo do app (Supabase).
    Se o banco não responder, o site continua com o conteúdo que já vem no HTML. */
 (() => {
   'use strict';

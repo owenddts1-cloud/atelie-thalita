@@ -1,4 +1,4 @@
-# Estúdio Thalita Gabriela: site + app
+# Studio Thalita Gabriela: site + app
 
 Tudo fica num endereço só:
 
@@ -72,7 +72,7 @@ Abra `https://makeupthalita.pages.dev/app` no celular e faça login.
 - **Android (Chrome):** menu ⋮ → **Adicionar à tela inicial**.
 - **iPhone (Safari):** botão compartilhar → **Adicionar à Tela de Início**.
 
-O app fica com o ícone do estúdio, como um aplicativo normal.
+O app fica com o ícone do Studio, como um aplicativo normal.
 
 ## Como a Thalita usa no dia a dia
 

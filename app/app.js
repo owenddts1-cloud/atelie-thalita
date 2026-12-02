@@ -1,10 +1,10 @@
-/* Estúdio Thalita Gabriela - app de gestão (clientes, agenda, documentos, financeiro, fotos, catálogo e site)
+/* Studio Thalita Gabriela - app de gestão (clientes, agenda, documentos, financeiro, fotos, catálogo e site)
    Os dados ficam no Supabase (config em ../config.js). Sem config, abre em modo demonstração. */
 (() => {
 'use strict';
 const CFG = window.ATELIE_CFG || {};
 const RAIZ = CFG.raiz != null ? CFG.raiz : '../';
-const SITE_PADRAO = {"hero_olho": "Estúdio de maquiagem e penteado · Sarzedo, MG", "hero_titulo": "Maquiagem que dura *a festa inteira.*", "hero_texto": "Preparação de pele completa, produtos profissionais e atendimento com hora marcada, feito só para você.", "hero_selo": "Estúdio Make Up", "foto_hero": "img/thalita-arco.webp", "diferenciais": "Preparação de pele completa\nProdutos profissionais e importados\nHora marcada e pontualidade\nNoivas, madrinhas e festas\nNota 5,0 no Google", "serv_titulo": "Para cada ocasião, *a sua melhor versão*", "serv_texto": "Toda maquiagem inclui preparação de pele. Arraste para o lado, escolha o serviço e receba o orçamento no WhatsApp.", "mostrar_precos": false, "noiva_titulo": "O seu grande dia começa *no estúdio*", "foto_noiva": "img/noiva-veu.webp", "sobre_titulo": "Prazer, *Thalita Gabriela*", "sobre_texto": "Maquiadora e cabeleireira em Sarzedo, a Thalita atende no estúdio do Centro, sempre com hora marcada, para dar a cada cliente o tempo e a atenção que o momento pede.\n\nO foco é uma pele bonita e natural, que resolve olheiras e marcas sem pesar, e uma make que aguenta a festa do começo ao fim.", "foto_sobre": "img/thalita-familia.webp", "agendar_texto": "As datas de sábado e de casamento costumam fechar primeiro. Chame com antecedência e deixe o resto com a Thalita.", "atendimento": "Somente com hora marcada", "endereco": "Rua Geraldo Nassif Salomão, 20, Centro, Sarzedo, MG", "whatsapp": "5531996919309", "instagram": "make.thalita", "site_url": "https://makeupthalita.pages.dev", "cat_titulo": "Catálogo de serviços", "cat_frase": "maquiagem que dura a festa inteira", "foto_capa_catalogo": "img/thalita-arco.webp", "cat_sobre": "Maquiadora e cabeleireira em Sarzedo, a Thalita atende no estúdio do Centro, sempre com hora marcada, para dar a cada cliente o tempo e a atenção que o momento pede. O foco é uma pele bonita e natural, que resolve olheiras e marcas sem pesar, e uma make que aguenta a festa do começo ao fim.", "nota": "5,0"};
+const SITE_PADRAO = {"hero_olho": "Studio de maquiagem e penteado · Sarzedo, MG", "hero_titulo": "Maquiagem que dura *a festa inteira.*", "hero_texto": "Preparação de pele completa, produtos profissionais e atendimento com hora marcada, feito só para você.", "hero_selo": "Studio Make Up", "foto_hero": "img/thalita-arco.webp", "diferenciais": "Preparação de pele completa\nProdutos profissionais e importados\nHora marcada e pontualidade\nNoivas, madrinhas e festas\nNota 5,0 no Google", "serv_titulo": "Para cada ocasião, *a sua melhor versão*", "serv_texto": "Toda maquiagem inclui preparação de pele. Arraste para o lado, escolha o serviço e receba o orçamento no WhatsApp.", "mostrar_precos": false, "noiva_titulo": "O seu grande dia começa *no Studio*", "foto_noiva": "img/noiva-veu.webp", "sobre_titulo": "Prazer, *Thalita Gabriela*", "sobre_texto": "Maquiadora e cabeleireira em Sarzedo, a Thalita atende no Studio do Centro, sempre com hora marcada, para dar a cada cliente o tempo e a atenção que o momento pede.\n\nO foco é uma pele bonita e natural, que resolve olheiras e marcas sem pesar, e uma make que aguenta a festa do começo ao fim.", "foto_sobre": "img/thalita-familia.webp", "agendar_texto": "As datas de sábado e de casamento costumam fechar primeiro. Chame com antecedência e deixe o resto com a Thalita.", "atendimento": "Somente com hora marcada", "endereco": "Rua Geraldo Nassif Salomão, 20, Centro, Sarzedo, MG", "whatsapp": "5531996919309", "instagram": "make.thalita", "site_url": "https://makeupthalita.pages.dev", "cat_titulo": "Catálogo de serviços", "cat_frase": "maquiagem que dura a festa inteira", "foto_capa_catalogo": "img/thalita-arco.webp", "cat_sobre": "Maquiadora e cabeleireira em Sarzedo, a Thalita atende no Studio do Centro, sempre com hora marcada, para dar a cada cliente o tempo e a atenção que o momento pede. O foco é uma pele bonita e natural, que resolve olheiras e marcas sem pesar, e uma make que aguenta a festa do começo ao fim.", "nota": "5,0"};
 const ATELIE_PADRAO = { pix: '', validade: 7, condicoes: 'A data fica reservada após o pagamento do sinal. O restante é pago no dia do atendimento.', meta_mes: 0 };
 
 /* ---------- utilidades ---------- */
@@ -110,14 +110,14 @@ const fotosOrd = () => D.fotos.slice().sort((a, b) => (a.ordem || 0) - (b.ordem 
 const servOrd = () => D.servicos.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || (a.nome || '').localeCompare(b.nome || ''));
 
 const MSGS_PADRAO = [
-  { titulo: 'Confirmação de agendamento', ordem: 1, texto: 'Oi, #{cliente}! Tudo certo com o seu horário de #{servico} #{data_horario}, no estúdio (#{endereco}), com #{profissionais}.\n\nVenha com o rosto limpo, sem maquiagem. Qualquer imprevisto, me avise com antecedência. Até lá!' },
+  { titulo: 'Confirmação de agendamento', ordem: 1, texto: 'Oi, #{cliente}! Tudo certo com o seu horário de #{servico} #{data_horario}, no Studio (#{endereco}), com #{profissionais}.\n\nVenha com o rosto limpo, sem maquiagem. Qualquer imprevisto, me avise com antecedência. Até lá!' },
   { titulo: 'Lembrete do dia anterior', ordem: 2, texto: 'Oi, #{cliente}! Passando para lembrar do seu horário amanhã: #{servico} #{data_horario}. Venha com o rosto limpo. Posso confirmar?' },
   { titulo: 'Não atrasar!', ordem: 3, texto: '#{cliente}, para tudo sair perfeito, chegue no horário combinado (#{hora}). Atrasos podem diminuir o tempo do seu atendimento. Obrigada!' },
   { titulo: 'Retorno após atendimento', ordem: 4, texto: 'Oi, #{cliente}! Amei te arrumar. Se puder, deixe sua avaliação no Google, ajuda muito o meu trabalho: #{avaliar}\n\nE marca @make.thalita nas fotos!' },
   { titulo: 'Sinal para reservar', ordem: 5, texto: 'Para reservar o seu horário de #{servico} (#{data} às #{hora}), o sinal é de #{sinal}. Pix: #{pix}. Me mande o comprovante por aqui que eu já confirmo.' },
   { titulo: 'Cobrança gentil', ordem: 6, texto: 'Oi, #{cliente}! Tudo bem? Ficou um valor em aberto de #{restante} do seu atendimento de #{servico}. Pix: #{pix}. Obrigada!' },
   { titulo: 'Feliz aniversário', ordem: 7, texto: 'Feliz aniversário, #{cliente}! Que seu dia seja lindo. Um beijo da Thalita! Quando quiser se arrumar para comemorar, é só chamar.' },
-  { titulo: 'Catálogo e site', ordem: 8, texto: 'Oi, #{cliente}! Aqui estão os serviços e valores do estúdio: #{site}\nInstagram: #{instagram}' },
+  { titulo: 'Catálogo e site', ordem: 8, texto: 'Oi, #{cliente}! Aqui estão os serviços e valores do Studio: #{site}\nInstagram: #{instagram}' },
 ];
 function exemplo() {
   const h = hojeISO(); const mais = (n) => { const d = new Date(h + 'T12:00'); d.setDate(d.getDate() + n); return isoLocal(d); };
@@ -134,12 +134,12 @@ function exemplo() {
     { id: 'c4', nome: 'Carla Menezes', telefone: '(31) 95555-4444', origem: 'Indicação' },
   ];
   D.agenda = [
-    { id: 'a1', clienteId: 'c1', data: h, hora: '09:00', servico: 'Maquiagem + penteado', valor: 280, sinal: 80, status: 'confirmado', local: 'Estúdio', pagamento: 'Pix' },
-    { id: 'a2', clienteId: 'c3', data: h, hora: '14:30', servico: 'Maquiagem social', valor: 180, sinal: 0, status: 'pendente', local: 'Estúdio' },
+    { id: 'a1', clienteId: 'c1', data: h, hora: '09:00', servico: 'Maquiagem + penteado', valor: 280, sinal: 80, status: 'confirmado', local: 'Studio', pagamento: 'Pix' },
+    { id: 'a2', clienteId: 'c3', data: h, hora: '14:30', servico: 'Maquiagem social', valor: 180, sinal: 0, status: 'pendente', local: 'Studio' },
     { id: 'a3', clienteId: 'c2', data: mais(3), hora: '07:00', servico: 'Noivas', valor: 950, sinal: 300, status: 'confirmado', local: 'Domicílio', pagamento: 'Pix' },
-    { id: 'a4', clienteId: 'c4', data: mais(-2), hora: '16:00', servico: 'Maquiagem social', valor: 180, sinal: 50, status: 'realizado', local: 'Estúdio', pagamento: 'Pix' },
-    { id: 'a5', clienteId: 'c1', data: mais(-33), hora: '10:00', servico: 'Penteado', valor: 130, sinal: 0, status: 'realizado', local: 'Estúdio', pagamento: 'Dinheiro' },
-    { id: 'a6', clienteId: 'c2', data: mais(-65), hora: '10:00', servico: 'Maquiagem + penteado', valor: 280, sinal: 0, status: 'realizado', local: 'Estúdio', pagamento: 'Cartão de crédito' },
+    { id: 'a4', clienteId: 'c4', data: mais(-2), hora: '16:00', servico: 'Maquiagem social', valor: 180, sinal: 50, status: 'realizado', local: 'Studio', pagamento: 'Pix' },
+    { id: 'a5', clienteId: 'c1', data: mais(-33), hora: '10:00', servico: 'Penteado', valor: 130, sinal: 0, status: 'realizado', local: 'Studio', pagamento: 'Dinheiro' },
+    { id: 'a6', clienteId: 'c2', data: mais(-65), hora: '10:00', servico: 'Maquiagem + penteado', valor: 280, sinal: 0, status: 'realizado', local: 'Studio', pagamento: 'Cartão de crédito' },
   ];
   D.agenda.forEach((a) => { const s = D.servicos.find((x) => x.nome === a.servico); a.tipo = 'atendimento'; a.horaFim = hhmm(minutos(a.hora) + duracaoMin(s && s.duracao)); });
   D.agenda.find((a) => a.id === 'a4').pago = 120;
@@ -150,7 +150,7 @@ function exemplo() {
   D.clientes[0].anamnese = { pele: 'Oleosa', alergias: 'Nenhuma', estilo: 'Natural', atualizada: h };
   D.mensagens = MSGS_PADRAO.map((m, i) => Object.assign({ id: 'pm' + i }, m));
   D.documentos = [{ id: 'd1', tipo: 'orcamento', numero: 1, clienteId: 'c2', data: h, evento: mais(60), itens: [{ nome: 'Noivas', qtd: 1, preco: 950 }, { nome: 'Maquiagem + penteado', qtd: 3, preco: 250 }], desconto: 0, sinal: 300, status: 'enviado', obs: '' }];
-  D.lancamentos = [{ id: 'l1', data: mais(-5), tipo: 'saida', categoria: 'Produtos e maquiagem', descricao: 'Base e pó', valor: 160, forma: 'Pix' }, { id: 'l2', data: mais(-20), tipo: 'saida', categoria: 'Aluguel e contas', descricao: 'Aluguel do estúdio', valor: 400, forma: 'Pix' }];
+  D.lancamentos = [{ id: 'l1', data: mais(-5), tipo: 'saida', categoria: 'Produtos e maquiagem', descricao: 'Base e pó', valor: 160, forma: 'Pix' }, { id: 'l2', data: mais(-20), tipo: 'saida', categoria: 'Aluguel e contas', descricao: 'Aluguel do Studio', valor: 400, forma: 'Pix' }];
   D.fotos = ['noiva-lirios', 'penteado-perolas', 'noiva-veu-longo', 'penteado-cachos-flores', 'noiva-robe-buque', 'social-batom'].map((f, k) => ({ id: 'f' + k, url: 'img/' + f + '.webp', categoria: f.split('-')[0] === 'social' ? 'social' : f.split('-')[0], legenda: f.replace(/-/g, ' '), ordem: k + 1, noSite: true, noCatalogo: k < 4 }));
 }
 function entrarDemo() { demo = true; exemplo(); estadoEl.textContent = 'Modo demonstração'; render(); }
@@ -159,7 +159,7 @@ function entrarDemo() { demo = true; exemplo(); estadoEl.textContent = 'Modo dem
 const loginEl = document.getElementById('login');
 function telaLogin(msg) {
   loginEl.hidden = false;
-  loginEl.innerHTML = `<div class="caixa"><div class="cab"><img src="img/logo_mark_bege.svg" alt=""><h1>Estúdio <em>Thalita</em></h1><p>Entre para ver a agenda, as clientes e o financeiro</p></div>
+  loginEl.innerHTML = `<div class="caixa"><div class="cab"><img src="img/logo_mark_bege.svg" alt=""><h1>Studio <em>Thalita</em></h1><p>Entre para ver a agenda, as clientes e o financeiro</p></div>
   <form id="f-login"><div class="campo"><label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" required></div>
   <div class="campo"><label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password" required></div>
   <p class="erro" id="l-erro">${esc(msg || '')}</p><button class="btn btn-cafe" type="submit">Entrar</button><button class="link" type="button" id="l-esqueci">Esqueci a senha</button></form></div>`;
@@ -236,7 +236,7 @@ const bannerDemo = () => demo ? `<div class="demo"><svg class="ic"><use href="#i
 const vazio = (ic, t) => `<div class="vazio"><svg class="ic"><use href="#i-${ic}"/></svg>${t}</div>`;
 function linhaAg(a) {
   const c = cliente(a.clienteId);
-  return `<div class="item"><div class="hora">${esc(a.hora || '--:--')}<small>${esc(dataBR(a.data).slice(0, 5))}</small></div><div><b>${esc(c.nome)}</b><p>${esc(a.servico || '')} · ${esc(a.local || 'Estúdio')}${a.sinal ? ' · sinal ' + brl(a.sinal) : ''}</p></div><div style="display:flex;gap:6px;align-items:center"><span class="selo ${STATUS_AG[a.status] || ''}">${esc(a.status === 'pendente' ? 'à confirmar' : a.status || 'pendente')}</span>${a.status === 'realizado' && restante(a) > 0 ? '<span class="selo verm">devendo</span>' : ''}<button class="btn btn-leve btn-sm" data-ver-ag="${esc(a.id)}" aria-label="Abrir atendimento"><svg class="ic"><use href="#i-dir"/></svg></button></div></div>`;
+  return `<div class="item"><div class="hora">${esc(a.hora || '--:--')}<small>${esc(dataBR(a.data).slice(0, 5))}</small></div><div><b>${esc(c.nome)}</b><p>${esc(a.servico || '')} · ${esc(a.local || 'Studio')}${a.sinal ? ' · sinal ' + brl(a.sinal) : ''}</p></div><div style="display:flex;gap:6px;align-items:center"><span class="selo ${STATUS_AG[a.status] || ''}">${esc(a.status === 'pendente' ? 'à confirmar' : a.status || 'pendente')}</span>${a.status === 'realizado' && restante(a) > 0 ? '<span class="selo verm">devendo</span>' : ''}<button class="btn btn-leve btn-sm" data-ver-ag="${esc(a.id)}" aria-label="Abrir atendimento"><svg class="ic"><use href="#i-dir"/></svg></button></div></div>`;
 }
 function barrasH(pares, fmt) {
   const max = Math.max(1, ...pares.map((x) => x[1]));
@@ -594,14 +594,14 @@ function papelHTML(d) {
   const c = cliente(d.clienteId), t = totalDoc(d), cfg = D.config, k = contato();
   const titulo = (TIPOS[d.tipo] || 'Documento') + ' nº ' + String(d.numero || '').padStart(4, '0');
   const texto = d.tipo === 'comprovante' ? `<div class="bl"><p>Recebi de <b>${esc(c.nome)}</b> o valor de <b>${brl(d.status === 'pago' ? t.tot : (d.sinal || 0))}</b> referente aos serviços abaixo${d.evento ? ', para o dia ' + esc(dataBR(d.evento)) : ''}, pago via ${esc(d.pagamento || 'Pix')}.</p></div>` : '';
-  return `<div class="papel"><div class="cab"><img src="img/logo_mark_bege.svg" alt=""><div><b>Estúdio Thalita Gabriela Make Up</b><small>${esc(k.end)} · WhatsApp ${esc(k.fone)} · @${esc(k.ig)}</small></div></div>
+  return `<div class="papel"><div class="cab"><img src="img/logo_mark_bege.svg" alt=""><div><b>Studio Thalita Gabriela Make Up</b><small>${esc(k.end)} · WhatsApp ${esc(k.fone)} · @${esc(k.ig)}</small></div></div>
   <div class="tt"><h4>${titulo}</h4><span>${esc(dataBR(d.data))}</span></div>
   <div class="bl"><b>Cliente:</b> ${esc(c.nome)}${c.telefone ? ' · ' + esc(c.telefone) : ''}${d.evento ? `<br><b>Data do evento:</b> ${esc(dataBR(d.evento))}` : ''}</div>${texto}
   <div class="bl"><table><thead><tr><th>Serviço</th><th class="num">Qtd</th><th class="num">Valor</th><th class="num">Total</th></tr></thead><tbody>${(d.itens || []).map((i) => `<tr><td>${esc(i.nome)}</td><td class="num">${esc(i.qtd)}</td><td class="num">${brl(i.preco)}</td><td class="num">${brl(i.qtd * i.preco)}</td></tr>`).join('')}</tbody></table></div>
   <div class="tot">${d.desconto ? `<span>Subtotal ${brl(t.sub)} · desconto ${brl(d.desconto)}</span>` : ''}<b>Total ${brl(t.tot)}</b>${d.sinal ? `<span>Sinal ${brl(d.sinal)} · restante ${brl(t.rest)}</span>` : ''}</div>
   <div class="rod">${d.tipo === 'orcamento' ? `Orçamento válido por ${esc(cfg.validade || 7)} dias. ` : ''}${esc(cfg.condicoes || '')}${cfg.pix ? ' Pix: ' + esc(cfg.pix) + '.' : ''}${d.obs ? '<br>' + esc(d.obs) : ''}</div></div>`;
 }
-function resumoTexto(d) { const c = cliente(d.clienteId), t = totalDoc(d); return `Oi, ${(c.nome || '').split(' ')[0]}! Segue o seu ${(TIPOS[d.tipo] || 'documento').toLowerCase()} do Estúdio Thalita Gabriela:\n` + (d.itens || []).map((i) => `• ${i.nome}${i.qtd > 1 ? ' x' + i.qtd : ''}: ${brl(i.qtd * i.preco)}`).join('\n') + `\nTotal: ${brl(t.tot)}` + (d.sinal ? `\nSinal para reservar: ${brl(d.sinal)}` : '') + (d.evento ? `\nData: ${dataBR(d.evento)}` : '') + (D.config.pix ? `\nPix: ${D.config.pix}` : '') + `\nO PDF vai em anexo.`; }
+function resumoTexto(d) { const c = cliente(d.clienteId), t = totalDoc(d); return `Oi, ${(c.nome || '').split(' ')[0]}! Segue o seu ${(TIPOS[d.tipo] || 'documento').toLowerCase()} do Studio Thalita Gabriela:\n` + (d.itens || []).map((i) => `• ${i.nome}${i.qtd > 1 ? ' x' + i.qtd : ''}: ${brl(i.qtd * i.preco)}`).join('\n') + `\nTotal: ${brl(t.tot)}` + (d.sinal ? `\nSinal para reservar: ${brl(d.sinal)}` : '') + (d.evento ? `\nData: ${dataBR(d.evento)}` : '') + (D.config.pix ? `\nPix: ${D.config.pix}` : '') + `\nO PDF vai em anexo.`; }
 function verDoc(d) {
   const c = cliente(d.clienteId);
   abrir((TIPOS[d.tipo] || 'Documento') + ' nº ' + String(d.numero || '').padStart(4, '0'), papelHTML(d), `<button class="btn btn-linha" id="ed"><svg class="ic"><use href="#i-editar"/></svg>Editar</button><a class="btn btn-leve" href="${esc(zap(c.telefone, resumoTexto(d)))}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-whats"/></svg>Mandar resumo</a><button class="btn btn-ouro" id="pdf"><svg class="ic"><use href="#i-pdf"/></svg>Baixar PDF</button>`);
@@ -631,11 +631,11 @@ function telaConta() {
 async function baixarBackup() {
   const pacote = { app: 'atelie-thalita', versao: 1, exportado_em: new Date().toISOString(), tabelas: {}, config: [{ chave: 'site', valor: D.site }, { chave: 'atelie', valor: D.config }] };
   TABELAS.forEach((t) => { pacote.tabelas[t] = D[t].map((x) => paraDB(x, true)); });
-  await baixar('Backup Estúdio Thalita ' + hojeISO() + '.json', new Blob([JSON.stringify(pacote, null, 1)], { type: 'application/json' }));
+  await baixar('Backup Studio Thalita ' + hojeISO() + '.json', new Blob([JSON.stringify(pacote, null, 1)], { type: 'application/json' }));
 }
 async function restaurar(file) {
   let p; try { p = JSON.parse(await file.text()); } catch (e) { toast('Arquivo inválido'); return; }
-  if (!p || p.app !== 'atelie-thalita' || !p.tabelas) { toast('Este arquivo não é um backup do estúdio'); return; }
+  if (!p || p.app !== 'atelie-thalita' || !p.tabelas) { toast('Este arquivo não é um backup do Studio'); return; }
   abrir('Restaurar cópia', `<p>Restaurar a cópia de <b>${esc(dataBR((p.exportado_em || '').slice(0, 10)))}</b>? Os registros da cópia voltam para o app. O que foi criado depois continua.</p>`, `<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="sim">Restaurar</button>`);
   document.getElementById('sim').onclick = async () => {
     toast('Restaurando…');
@@ -658,7 +658,7 @@ async function baixarCsv(qual) {
   else if (qual === 'agenda') { nome = 'Atendimentos'; txt = csv(ats().sort((a, b) => (a.data || '').localeCompare(b.data || '')), [['Data', (a) => dataBR(a.data)], ['Hora', (a) => a.hora], ['Fim', (a) => a.horaFim || ''], ['Cliente', (a) => cliente(a.clienteId).nome], ['Serviço', (a) => a.servico], ['Valor', (a) => Number(a.valor) || 0], ['Sinal', (a) => Number(a.sinal) || 0], ['Pago', (a) => pagoDe(a)], ['Falta', (a) => restante(a)], ['Pagamento', (a) => a.pagamento], ['Local', (a) => a.local], ['Situação', (a) => a.status]]); }
   else if (qual === 'documentos') { nome = 'Documentos'; txt = csv(D.documentos.slice().sort((a, b) => (a.data || '').localeCompare(b.data || '')), [['Tipo', (d) => TIPOS[d.tipo]], ['Número', (d) => d.numero], ['Data', (d) => dataBR(d.data)], ['Cliente', (d) => cliente(d.clienteId).nome], ['Evento', (d) => dataBR(d.evento)], ['Serviços', (d) => (d.itens || []).map((i) => i.qtd + 'x ' + i.nome).join(', ')], ['Desconto', (d) => Number(d.desconto) || 0], ['Sinal', (d) => Number(d.sinal) || 0], ['Total', (d) => totalDoc(d).tot], ['Situação', (d) => d.status], ['Pagamento', (d) => d.pagamento]]); }
   else { const p = periodo(), n = numeros(p); nome = 'Financeiro ' + p.nome; const movs = [...n.real.map((a) => ({ data: a.data, tipo: 'Entrada', cat: 'Atendimento', desc: (a.servico || '') + ' - ' + cliente(a.clienteId).nome, forma: a.pagamento, valor: Number(a.valor) || 0 })), ...n.ent.map((l) => ({ data: l.data, tipo: 'Entrada', cat: l.categoria, desc: l.descricao, forma: l.forma, valor: Number(l.valor) || 0 })), ...n.sai.map((l) => ({ data: l.data, tipo: 'Saída', cat: l.categoria, desc: l.descricao, forma: l.forma, valor: -(Number(l.valor) || 0) }))].sort((a, b) => (a.data || '').localeCompare(b.data || '')); txt = csv(movs, [['Data', (m) => dataBR(m.data)], ['Tipo', (m) => m.tipo], ['Categoria', (m) => m.cat], ['Descrição', (m) => m.desc], ['Forma', (m) => m.forma], ['Valor', (m) => m.valor]]); }
-  await baixar(nome + ' - Estúdio Thalita.csv', new Blob([txt], { type: 'text/csv;charset=utf-8' }));
+  await baixar(nome + ' - Studio Thalita.csv', new Blob([txt], { type: 'text/csv;charset=utf-8' }));
 }
 
 /* ---------- PDF ---------- */
@@ -681,14 +681,14 @@ async function cabecalho(p, titulo, sub) {
   const k = contato();
   p.setFillColor(...CAFE); p.rect(0, 0, 210, 38, 'F');
   try { p.addImage(await imagem('img/logo_pdf.png'), 'PNG', 14, 6, 26, 26); } catch (e) { }
-  p.setTextColor(251, 248, 243); p.setFont(F.d, 'normal'); p.setFontSize(19); p.text('Estúdio Thalita Gabriela Make Up', 46, 17);
+  p.setTextColor(251, 248, 243); p.setFont(F.d, 'normal'); p.setFontSize(19); p.text('Studio Thalita Gabriela Make Up', 46, 17);
   p.setFont(F.s, 'normal'); p.setFontSize(8.5); p.setTextColor(217, 191, 140);
   p.text(`${k.end}  ·  WhatsApp ${k.fone}  ·  @${k.ig}`, 46, 24);
   p.setTextColor(...CAFE); p.setFont(F.d, 'normal'); p.setFontSize(22); p.text(titulo, 14, 54);
   if (sub) { p.setFont(F.s, 'normal'); p.setFontSize(10); p.setTextColor(...TAUPE); p.text(sub, 196, 54, { align: 'right' }); }
   p.setDrawColor(...OURO); p.setLineWidth(0.6); p.line(14, 58, 196, 58);
 }
-function rodapePdf(p) { const h = 297, k = contato(); p.setFillColor(...BEGE); p.rect(0, h - 16, 210, 16, 'F'); p.setFont(F.s, 'normal'); p.setFontSize(8); p.setTextColor(...TAUPE); p.text('Estúdio Thalita Gabriela Make Up · Maquiagem e penteado em Sarzedo, MG' + (k.url ? ' · ' + k.url.replace(/^https?:\/\//, '') : ''), 105, h - 7, { align: 'center' }); }
+function rodapePdf(p) { const h = 297, k = contato(); p.setFillColor(...BEGE); p.rect(0, h - 16, 210, 16, 'F'); p.setFont(F.s, 'normal'); p.setFontSize(8); p.setTextColor(...TAUPE); p.text('Studio Thalita Gabriela Make Up · Maquiagem e penteado em Sarzedo, MG' + (k.url ? ' · ' + k.url.replace(/^https?:\/\//, '') : ''), 105, h - 7, { align: 'center' }); }
 async function pdfDoc(d) {
   const p = novoPdf(); if (!p) return;
   const c = cliente(d.clienteId), t = totalDoc(d), cfg = D.config;
@@ -790,7 +790,7 @@ function faixaTopo(p, titulo, pag) {
   const k = contato();
   p.setFillColor(...MARFIM); p.rect(0, 0, 210, 297, 'F');
   p.setFillColor(...CAFE); p.rect(0, 0, 210, 22, 'F');
-  p.setFont(F.d, 'normal'); p.setFontSize(13); p.setTextColor(...MARFIM); p.text('Estúdio Thalita Gabriela', 14, 13.5);
+  p.setFont(F.d, 'normal'); p.setFontSize(13); p.setTextColor(...MARFIM); p.text('Studio Thalita Gabriela', 14, 13.5);
   p.setFont(F.s, 'normal'); p.setFontSize(8); p.setTextColor(...OURO_C); p.text(titulo, 196, 13.5, { align: 'right' });
   p.setDrawColor(...OURO); p.setLineWidth(0.5); p.line(0, 22, 210, 22);
   p.setFont(F.s, 'normal'); p.setFontSize(7.5); p.setTextColor(...TAUPE); p.text(`@${k.ig}  ·  WhatsApp ${k.fone}  ·  Sarzedo, MG`, 14, 289); p.text(String(pag), 196, 289, { align: 'right' });
@@ -819,7 +819,7 @@ async function pdfCatalogo() {
   p.text('Nota ' + nota + ' no Google', 16, yc + 10); p.text(s.atendimento || 'Atendimento com hora marcada', 16, yc + 16); p.text('Centro de Sarzedo, MG', 16, yc + 22);
   p.setFontSize(9); p.setTextColor(...OURO_C); p.text('@' + k.ig, 16, 278); p.text('WhatsApp ' + k.fone, 16, 284);
   /* sobre */
-  p.addPage(); faixaTopo(p, 'SOBRE O ESTÚDIO', 2);
+  p.addPage(); faixaTopo(p, 'SOBRE O STUDIO', 2);
   p.setDrawColor(...OURO); p.setLineWidth(0.4); p.rect(20, 40, 78, 104); await foto(p, srcFoto(s.foto_sobre), 14, 34, 78, 104);
   p.setFont(F.s, 'normal'); p.setFontSize(9); p.setTextColor(...OURO_T); p.text('SOBRE', 108, 44, { charSpace: 0.6 });
   p.setFont(F.d, 'normal'); p.setFontSize(26); p.setTextColor(...CAFE); p.text('Prazer,', 108, 58);
@@ -887,7 +887,7 @@ async function pdfCatalogo() {
   p.setFont(F.s, 'normal'); p.setFontSize(9); p.setTextColor(214, 200, 179);
   p.text(p.splitTextToSize(D.config.condicoes || 'A data fica reservada após o pagamento do sinal.', 150), 105, 262, { align: 'center' });
   p.setTextColor(...OURO_C); p.text(`${k.end}  ·  @${k.ig}  ·  ${k.fone}`, 105, 282, { align: 'center' });
-  await baixar('Catálogo Estúdio Thalita Gabriela.pdf', p.output('blob'));
+  await baixar('Catálogo Studio Thalita Gabriela.pdf', p.output('blob'));
 }
 
 /* =====================================================================
@@ -989,7 +989,7 @@ function verAg(a) {
     <div class="info-ag">
       ${linha('relogio', `${esc(a.hora || '--:--')} - ${esc(fimDe(a))}`, a.data ? esc(diaLongo(a.data)) + ' de ' + new Date(a.data + 'T12:00').getFullYear() : 'Sem data')}
       ${linha('clientes', esc(c.nome), esc(c.telefone || 'sem telefone'), `data-ficha="${esc(a.clienteId || '')}"`)}
-      ${linha('pincel', esc(a.servico || 'Serviço não informado'), esc(a.local || 'Estúdio'))}
+      ${linha('pincel', esc(a.servico || 'Serviço não informado'), esc(a.local || 'Studio'))}
       ${profsDe(a).length ? linha('clientes', esc(juntaNomes(profsDe(a))), profsDe(a).length > 1 ? 'Profissionais no atendimento' : 'Profissional') : ''}
       ${linha('dinheiro', brl(a.valor), `Entrada ${brl(a.sinal)} · pago ${brl(pagoDe(a))}${r > 0 ? ' · falta ' + brl(r) : ''}${a.pagamento ? ' · ' + esc(a.pagamento) : ''}`)}
       ${a.obs ? linha('doc', esc(a.obs), '') : ''}
@@ -1058,7 +1058,7 @@ function formEquipe(depois) {
 /* formulário do agendamento, no estilo do Minha Agenda */
 function formAg(a, cliId) {
   const novo = !a || !a.id;
-  a = Object.assign({ data: diaSel, hora: '09:00', status: 'pendente', local: 'Estúdio', clienteId: cliId || '', pagamento: 'Pix', tipo: 'atendimento', profissionais: [equipe()[0].nome] }, a || {});
+  a = Object.assign({ data: diaSel, hora: '09:00', status: 'pendente', local: 'Studio', clienteId: cliId || '', pagamento: 'Pix', tipo: 'atendimento', profissionais: [equipe()[0].nome] }, a || {});
   if (!novo && !Array.isArray(a.profissionais)) a.profissionais = [];
   const doCatalogo = (n) => D.servicos.find((s) => s.nome === n);
   let itens = String(a.servico || '').split(' + ').map((s) => s.trim()).filter(Boolean).map((n) => { const s = doCatalogo(n); return { nome: n, preco: s ? Number(s.preco) || 0 : 0, dur: s ? duracaoMin(s.duracao) : 60 }; });
@@ -1087,7 +1087,7 @@ function formAg(a, cliId) {
       ${novo ? `<div class="campo inteiro"><label for="f-rep">Repetir agendamento</label><div class="rep"><select id="f-rep"><option value="">Não repetir</option><option value="7">Toda semana</option><option value="14">A cada 2 semanas</option><option value="m">Todo mês</option></select><select id="f-vezes" hidden aria-label="Quantas vezes">${[2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option value="${n}">${n} vezes</option>`).join('')}</select></div></div>` : ''}
       <details class="mais inteiro" ${novo ? '' : 'open'}><summary>Mais campos (observação, valores, pagamento...)</summary><div class="form" style="margin-top:12px">
         ${campo('f-valor', 'Valor total (R$)', a.valor ?? '', 'number')}${campo('f-sinal', 'Entrada/sinal (R$)', a.sinal ?? '', 'number')}${campo('f-pago', 'Já pago no total (R$)', a.pago ?? '', 'number')}
-        ${sel('f-pag', 'Forma de pagamento', a.pagamento || 'Pix', PAGAMENTOS.map((x) => [x, x]))}${sel('f-local', 'Local', a.local, [['Estúdio', 'Estúdio'], ['Domicílio', 'Domicílio'], ['Local do evento', 'Local do evento']])}
+        ${sel('f-pag', 'Forma de pagamento', a.pagamento || 'Pix', PAGAMENTOS.map((x) => [x, x]))}${sel('f-local', 'Local', a.local, [['Studio', 'Studio'], ['Domicílio', 'Domicílio'], ['Local do evento', 'Local do evento']])}
         ${sel('f-st', 'Situação', a.status === 'espera' ? 'pendente' : a.status, [['pendente', 'À confirmar'], ['confirmado', 'Confirmado'], ['realizado', 'Realizado'], ['cancelado', 'Cancelado']])}${area('f-obs', 'Observações', a.obs)}</div></details>
     </div>`,
     `${!novo ? '<button class="btn btn-perigo" id="del">Apagar</button>' : ''}<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok"><svg class="ic"><use href="#i-check"/></svg>Salvar</button>`);
@@ -1230,7 +1230,7 @@ function agendaEquipe(dia, lst) {
   abrir2('Agenda para a equipe', `<p class="dica-txt">Manda para cada profissional os atendimentos dela em ${esc(diaLongo(dia))}.</p><div class="lista">${eq.map((p) => { const l = linhasDe(p.nome); return `<div class="item"><div class="av">${esc(inicial(p.nome))}</div><div><b>${esc(p.nome)}</b><p>${l.length} atendimento${l.length === 1 ? '' : 's'}${soDig(p.telefone) ? '' : ' · sem WhatsApp'}</p></div><button class="btn btn-leve btn-sm" data-eq-env="${esc(p.nome)}" ${l.length && soDig(p.telefone) ? '' : 'disabled'}><svg class="ic"><use href="#i-whats"/></svg>Enviar</button></div>`; }).join('')}</div>`,
     `<button class="btn btn-linha" id="eq-edit">Editar equipe</button><button class="btn btn-cafe" data-fechar2>Fechar</button>`);
   document.getElementById('eq-edit').onclick = () => formEquipe(() => agendaEquipe(dia, lst));
-  modal2.querySelectorAll('[data-eq-env]').forEach((b) => { b.onclick = () => { const p = eq.find((x) => x.nome === b.dataset.eqEnv); abreLink(zap(p.telefone, `Oi, ${p.nome}! Sua agenda de ${diaLongo(dia)}:\n\n` + linhasDe(p.nome).join('\n') + '\n\nEstúdio Thalita Gabriela')); }; });
+  modal2.querySelectorAll('[data-eq-env]').forEach((b) => { b.onclick = () => { const p = eq.find((x) => x.nome === b.dataset.eqEnv); abreLink(zap(p.telefone, `Oi, ${p.nome}! Sua agenda de ${diaLongo(dia)}:\n\n` + linhasDe(p.nome).join('\n') + '\n\nStudio Thalita Gabriela')); }; });
 }
 function formExpediente() {
   const e = expediente();
@@ -1259,7 +1259,7 @@ async function formCalendario(trocar) {
   abrir('Agenda no iPhone e no Google', `<p class="dica-txt">Tudo o que for marcado aqui aparece sozinho no Calendário do iPhone e no Google Agenda, com alerta 1 hora antes. Faça só uma vez em cada celular.</p>
     <div class="lista-op" style="margin-top:12px">
       <a class="btn-op" href="${esc(webcal)}"><svg class="ic"><use href="#i-agenda"/></svg><span><b>Adicionar no Calendário do iPhone</b><small>Abre o Calendário e pergunta se quer assinar. Toque em Assinar.</small></span></a>
-      <a class="btn-op" href="${esc(google)}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-agenda"/></svg><span><b>Adicionar no Google Agenda</b><small>Abre o Google Agenda já com a agenda do estúdio para adicionar.</small></span></a>
+      <a class="btn-op" href="${esc(google)}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-agenda"/></svg><span><b>Adicionar no Google Agenda</b><small>Abre o Google Agenda já com a agenda do Studio para adicionar.</small></span></a>
       <button id="cal-copiar"><svg class="ic"><use href="#i-doc"/></svg><span><b>Copiar o link</b><small>Para colar à mão em outro aplicativo de agenda.</small></span></button>
     </div>
     <details class="como"><summary>iPhone: atualizar mais rápido</summary><ol><li>Ajustes → Apps → Calendário → Contas.</li><li>Toque em <b>Buscar</b> (Obter Novos Dados) e escolha <b>A cada 15 minutos</b>.</li></ol></details>
@@ -1274,7 +1274,7 @@ function googleEvento(a) {
   const c = cliente(a.clienteId), d = (a.data || '').replace(/-/g, ''), h = (x) => (x || '').replace(':', '') + '00';
   const datas = a.hora ? `${d}T${h(a.hora)}/${d}T${h(fimDe(a))}` : `${d}/${d}`;
   const det = [c.telefone ? 'WhatsApp: ' + c.telefone : '', 'Valor: ' + brl(a.valor) + (a.sinal ? ' · entrada ' + brl(a.sinal) : ''), a.obs || ''].filter(Boolean).join('\n');
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(c.nome + ' · ' + (a.servico || 'Atendimento')) + '&dates=' + datas + '&ctz=America/Sao_Paulo&details=' + encodeURIComponent(det) + '&location=' + encodeURIComponent(a.local && a.local !== 'Estúdio' ? a.local : contato().end);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(c.nome + ' · ' + (a.servico || 'Atendimento')) + '&dates=' + datas + '&ctz=America/Sao_Paulo&details=' + encodeURIComponent(det) + '&location=' + encodeURIComponent(a.local && a.local !== 'Studio' ? a.local : contato().end);
 }
 
 /* ---------- mensagens pré-definidas ---------- */
@@ -1437,7 +1437,7 @@ function ajudaPicker() {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   abrir2('Liberar os contatos', ios ? `<p>O iPhone deixa o app abrir a lista de contatos, mas essa opção vem desligada. Faça uma vez só:</p>
-    <ol class="passos"><li>Abra <b>Ajustes</b> do iPhone.</li><li>Toque em <b>Apps</b> e depois em <b>Safari</b> (em iPhones mais antigos, <b>Safari</b> fica direto na lista).</li><li>Desça até o fim e toque em <b>Avançado</b>.</li><li>Toque em <b>Sinalizações em Destaque</b> (é a última opção da tela).</li><li>Procure <b>Contact Picker API</b> (a lista é em ordem alfabética, fica na letra C).</li><li>Ligue a chave dela.</li><li>Feche o app do estúdio por completo e abra de novo.</li></ol>
+    <ol class="passos"><li>Abra <b>Ajustes</b> do iPhone.</li><li>Toque em <b>Apps</b> e depois em <b>Safari</b> (em iPhones mais antigos, <b>Safari</b> fica direto na lista).</li><li>Desça até o fim e toque em <b>Avançado</b>.</li><li>Toque em <b>Sinalizações em Destaque</b> (é a última opção da tela).</li><li>Procure <b>Contact Picker API</b> (a lista é em ordem alfabética, fica na letra C).</li><li>Ligue a chave dela.</li><li>Feche o app do Studio por completo e abra de novo.</li></ol>
     ${standalone ? '<p class="dica-txt">Se mesmo assim o botão não abrir os contatos, abra o endereço do app pelo Safari (makeupthalita.pages.dev/app) e importe por lá: é só uma vez.</p>' : ''}
     <p class="dica-txt">Outra saída, que traz todos de uma vez: app Contatos → Listas → segure "Todos os Contatos" → Exportar → Salvar em Arquivos, e escolha o arquivo em "Arquivo de contatos (.vcf)".</p>`
     : `<p>Este navegador não abre a lista de contatos. No Android, use o <b>Google Chrome</b>. Ou exporte os contatos em arquivo (.vcf) e escolha em "Arquivo de contatos".</p>`, `<button class="btn btn-ouro" data-fechar2>Entendi</button>`);
@@ -1470,7 +1470,7 @@ function previaImport(itens, temAgenda, fonte) {
       criados.forEach((c) => { if (chaveTel(c.telefone)) idPorChave.set(chaveTel(c.telefone), c.id); idPorChave.set('n:' + normTxt(c.nome), c.id); });
       let nAg = 0;
       if (temAgenda) {
-        const ags = marc.filter((x) => x.ag && x.ag.data).map((x) => { const cid = idPorChave.get(chaveTel(x.telefone)) || idPorChave.get('n:' + normTxt(x.nome)); const st = x.ag.status || (x.ag.data < hojeISO() ? 'realizado' : 'confirmado'); return { tipo: 'atendimento', clienteId: cid, data: x.ag.data, hora: x.ag.hora || null, horaFim: x.ag.horaFim || (x.ag.hora ? hhmm(minutos(x.ag.hora) + 60) : null), servico: x.ag.servico, valor: x.ag.valor || 0, sinal: x.ag.sinal || 0, status: st, local: 'Estúdio', obs: 'Importado de ' + fonte }; });
+        const ags = marc.filter((x) => x.ag && x.ag.data).map((x) => { const cid = idPorChave.get(chaveTel(x.telefone)) || idPorChave.get('n:' + normTxt(x.nome)); const st = x.ag.status || (x.ag.data < hojeISO() ? 'realizado' : 'confirmado'); return { tipo: 'atendimento', clienteId: cid, data: x.ag.data, hora: x.ag.hora || null, horaFim: x.ag.horaFim || (x.ag.hora ? hhmm(minutos(x.ag.hora) + 60) : null), servico: x.ag.servico, valor: x.ag.valor || 0, sinal: x.ag.sinal || 0, status: st, local: 'Studio', obs: 'Importado de ' + fonte }; });
         nAg = (await salvarVarios('agenda', ags)).length;
       }
       fechar(); toast(`${criados.length} cliente(s)${temAgenda ? ' e ' + nAg + ' agendamento(s)' : ''} importado(s)`);

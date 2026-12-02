@@ -1,3 +1,4 @@
 User-agent: *
 Disallow: /app/
+Disallow: /calendario/
 Sitemap: https://makeupthalita.pages.dev/sitemap.xml

@@ -616,6 +616,7 @@ function telaConta() {
   abrir('Conta e backup', `<div class="grade">
     <div class="cartao"><h2>Conta</h2><p style="font-size:14px;color:var(--taupe)">${demo ? 'Modo demonstração' : 'Entrou como <b>' + esc(usuario && usuario.email) + '</b>'}</p>${demo ? '' : `<div class="acoes" style="margin-top:12px"><button class="btn btn-leve btn-sm" id="c-senha">Trocar senha</button><button class="btn btn-linha btn-sm" id="c-sair"><svg class="ic"><use href="#i-sair"/></svg>Sair</button></div>`}</div>
     <div class="cartao"><h2>Planilhas <small>abrem no Excel e no Google Planilhas</small></h2><div class="acoes"><button class="btn btn-leve btn-sm" data-csv="clientes">Clientes</button><button class="btn btn-leve btn-sm" data-csv="agenda">Atendimentos</button><button class="btn btn-leve btn-sm" data-csv="documentos">Documentos</button><button class="btn btn-leve btn-sm" data-csv="financeiro">Financeiro</button></div></div>
+    <div class="cartao"><h2>Agenda no iPhone e no Google</h2><p class="dica-txt">Os atendimentos aparecem sozinhos no Calendário do celular.</p><div class="acoes" style="margin-top:10px"><button class="btn btn-ouro btn-sm" data-sinc-cal><svg class="ic"><use href="#i-sinc"/></svg>Configurar</button></div></div>
     <div class="cartao"><h2>Espaço usado <small>plano grátis do Supabase</small></h2><div id="uso"><p class="dica-txt">Medindo…</p></div></div>
     <div class="cartao"><h2>Cópia de segurança</h2><p class="dica-txt">Baixe uma cópia completa de tudo (clientes, agenda, documentos, financeiro, serviços, fotos e textos do site). Guarde no Google Drive uma vez por mês.</p><div class="acoes"><button class="btn btn-ouro btn-sm" id="c-backup"><svg class="ic"><use href="#i-baixar"/></svg>Baixar cópia completa</button><label class="btn btn-linha btn-sm enviar-ft">Restaurar uma cópia<input type="file" accept="application/json,.json" id="c-restaura"></label></div></div>
   </div>`);
@@ -946,7 +947,7 @@ function telaAgenda() {
   const ocup = exp ? Math.min(100, Math.round((ocupadoMin(diaSel) / (minutos(exp[1]) - minutos(exp[0]))) * 100)) : 0;
   const tituloDia = `${diaSel === h ? 'Hoje, ' : ''}${dsel.getDate()} de ${meses[dsel.getMonth()]}, ${dsel.getFullYear()}`;
   const ic = (attr, icn, rot) => `<button class="btn btn-leve btn-ic" ${attr} aria-label="${rot}" title="${rot}"><svg class="ic"><use href="#i-${icn}"/></svg></button>`;
-  return bannerDemo() + topo('Agenda', tituloDia, ic('data-aniv', 'bolo', 'Aniversariantes') + ic('data-busca-ag', 'busca', 'Buscar na agenda') + ic('data-mes-ag', 'agenda', 'Ver o mês') + ic('data-lembretes', 'megafone', 'Lembretes do dia') + ic('data-pdf-ag', 'pdf', 'Agenda em PDF') + ic('data-expediente', 'relogio', 'Expediente')) +
+  return bannerDemo() + topo('Agenda', tituloDia, ic('data-aniv', 'bolo', 'Aniversariantes') + ic('data-busca-ag', 'busca', 'Buscar na agenda') + ic('data-mes-ag', 'agenda', 'Ver o mês') + ic('data-lembretes', 'megafone', 'Lembretes do dia') + ic('data-pdf-ag', 'pdf', 'Agenda em PDF') + ic('data-expediente', 'relogio', 'Expediente') + ic('data-sinc-cal', 'sinc', 'Agenda no iPhone e no Google')) +
   `<div class="semana"><button class="sem-nav" data-sem="-7" aria-label="Semana anterior"><svg class="ic"><use href="#i-esq"/></svg></button>${sem.map((d) => { const dd = new Date(d + 'T12:00'); const n = D.agenda.filter((a) => a.data === d && ehAt(a) && a.status !== 'cancelado').length; return `<button data-dia="${d}" class="${d === diaSel ? 'sel ' : ''}${d === h ? 'hoje ' : ''}" aria-label="${dd.getDate()} de ${meses[dd.getMonth()]}"><small>${dias[dd.getDay()]}</small><b>${String(dd.getDate()).padStart(2, '0')}</b>${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button class="sem-nav" data-sem="7" aria-label="Próxima semana"><svg class="ic"><use href="#i-dir"/></svg></button></div>
   <div class="ag-layout"><div class="cartao tl-cartao">
     <div class="tl-cab"><span>Thalita Gabriela</span><span>${atsDia.length} atendimento${atsDia.length === 1 ? '' : 's'}${exp ? ` · ${ocup}% ocupado` : ' · fechado'}</span></div>
@@ -990,7 +991,7 @@ function verAg(a) {
       ${a.obs ? linha('doc', esc(a.obs), '') : ''}
       <div class="info-l"><svg class="ic"><use href="#i-estrela"/></svg><div><span class="selo ${STATUS_AG[a.status] || ''}">${esc(a.status === 'pendente' ? 'à confirmar' : a.status || 'pendente')}</span></div></div>
     </div>`,
-    `${a.status === 'pendente' ? '<button class="btn btn-linha" id="ag-conf">Confirmar</button>' : ''}${a.status !== 'realizado' && a.status !== 'cancelado' ? '<button class="btn btn-ouro" id="ag-concl"><svg class="ic"><use href="#i-check"/></svg>Concluir</button>' : ''}${r > 0 && a.status === 'realizado' ? '<button class="btn btn-ouro" id="ag-pag">Registrar pagamento</button>' : ''}<button class="btn btn-leve" id="ag-rec"><svg class="ic"><use href="#i-doc"/></svg>Comprovante</button><button class="btn btn-cafe" data-fechar>Fechar</button>`);
+    `${a.status === 'pendente' ? '<button class="btn btn-linha" id="ag-conf">Confirmar</button>' : ''}${a.status !== 'realizado' && a.status !== 'cancelado' ? '<button class="btn btn-ouro" id="ag-concl"><svg class="ic"><use href="#i-check"/></svg>Concluir</button>' : ''}${r > 0 && a.status === 'realizado' ? '<button class="btn btn-ouro" id="ag-pag">Registrar pagamento</button>' : ''}<button class="btn btn-leve" id="ag-rec"><svg class="ic"><use href="#i-doc"/></svg>Comprovante</button>${a.data ? `<a class="btn btn-leve" href="${esc(googleEvento(a))}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-agenda"/></svg>Google Agenda</a>` : ''}<button class="btn btn-cafe" data-fechar>Fechar</button>`);
   const b = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
   b('ag-conf', async () => { await salvar('agenda', Object.assign({}, a, { status: 'confirmado' })); fechar(); toast('Confirmado'); perguntaMsg(a, 'Confirmação de agendamento'); });
   b('ag-concl', () => formConcluir(a));
@@ -1158,6 +1159,35 @@ async function pdfAgenda() {
   await baixar('Agenda ' + dataBR(sem[0]).replace(/\//g, '-') + '.pdf', p.output('blob'));
 }
 
+/* ---------- agenda no iPhone e no Google ---------- */
+const linkCal = (tok) => location.origin + '/calendario/' + tok + '.ics';
+function novoToken() { const b = crypto.getRandomValues(new Uint8Array(24)); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function formCalendario(trocar) {
+  let tok = D.config.ics_token;
+  if (!tok || trocar) { tok = novoToken(); try { await salvarConfig('atelie', Object.assign({}, D.config, { ics_token: tok })); } catch (e) { return; } }
+  const url = linkCal(tok), webcal = url.replace(/^https?:/, 'webcal:');
+  const google = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(webcal);
+  abrir('Agenda no iPhone e no Google', `<p class="dica-txt">Tudo o que for marcado aqui aparece sozinho no Calendário do iPhone e no Google Agenda, com alerta 1 hora antes. Faça só uma vez em cada celular.</p>
+    <div class="lista-op" style="margin-top:12px">
+      <a class="btn-op" href="${esc(webcal)}"><svg class="ic"><use href="#i-agenda"/></svg><span><b>Adicionar no Calendário do iPhone</b><small>Abre o Calendário e pergunta se quer assinar. Toque em Assinar.</small></span></a>
+      <a class="btn-op" href="${esc(google)}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-agenda"/></svg><span><b>Adicionar no Google Agenda</b><small>Abre o Google Agenda já com a agenda do ateliê para adicionar.</small></span></a>
+      <button id="cal-copiar"><svg class="ic"><use href="#i-doc"/></svg><span><b>Copiar o link</b><small>Para colar à mão em outro aplicativo de agenda.</small></span></button>
+    </div>
+    <details class="como"><summary>iPhone: atualizar mais rápido</summary><ol><li>Ajustes → Apps → Calendário → Contas.</li><li>Toque em <b>Buscar</b> (Obter Novos Dados) e escolha <b>A cada 15 minutos</b>.</li></ol></details>
+    <details class="como"><summary>Google Agenda: quanto demora</summary><p>O Google atualiza agendas assinadas sozinho, mas pode levar algumas horas. Para aparecer na hora, use o botão "Google Agenda" dentro do atendimento.</p></details>
+    <p class="dica-txt" style="margin-top:12px">Esse link é secreto: quem tiver ele vê os horários e nomes das clientes. Se ele vazar, toque em "Trocar link" e assine de novo.</p>`,
+    `<button class="btn btn-perigo" id="cal-trocar">Trocar link</button><button class="btn btn-cafe" data-fechar>Fechar</button>`);
+  document.getElementById('cal-copiar').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link copiado'); } catch (e) { prompt('Copie o link:', url); } };
+  document.getElementById('cal-trocar').onclick = () => confirmarAcao('Trocar o link? As agendas já assinadas param de atualizar e precisam ser assinadas de novo.', 'Trocar', () => formCalendario(true));
+}
+function confirmarAcao(texto, rotulo, acao) { abrir2('Confirmar', `<p>${texto}</p>`, `<button class="btn btn-linha" data-fechar2>Cancelar</button><button class="btn btn-perigo" id="ca-sim">${rotulo}</button>`); document.getElementById('ca-sim').onclick = () => { fechar2(); acao(); }; }
+function googleEvento(a) {
+  const c = cliente(a.clienteId), d = (a.data || '').replace(/-/g, ''), h = (x) => (x || '').replace(':', '') + '00';
+  const datas = a.hora ? `${d}T${h(a.hora)}/${d}T${h(fimDe(a))}` : `${d}/${d}`;
+  const det = [c.telefone ? 'WhatsApp: ' + c.telefone : '', 'Valor: ' + brl(a.valor) + (a.sinal ? ' · entrada ' + brl(a.sinal) : ''), a.obs || ''].filter(Boolean).join('\n');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(c.nome + ' · ' + (a.servico || 'Atendimento')) + '&dates=' + datas + '&ctz=America/Sao_Paulo&details=' + encodeURIComponent(det) + '&location=' + encodeURIComponent(a.local && a.local !== 'Ateliê' ? a.local : contato().end);
+}
+
 /* ---------- mensagens pré-definidas ---------- */
 const VARS = [['cliente', 'Primeiro nome'], ['nome_completo', 'Nome completo'], ['servico', 'Serviço'], ['data', 'Data'], ['hora', 'Hora'], ['data_horario', 'Data e hora'], ['valor', 'Valor'], ['sinal', 'Sinal'], ['restante', 'Falta pagar'], ['pix', 'Pix'], ['endereco', 'Endereço'], ['site', 'Site'], ['instagram', 'Instagram'], ['avaliar', 'Link de avaliação']];
 const msgOrd = () => D.mensagens.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || (a.titulo || '').localeCompare(b.titulo || ''));
@@ -1300,16 +1330,28 @@ async function lerPlanilha(f) {
 function formImportar() {
   const temPicker = 'contacts' in navigator && 'ContactsManager' in window;
   abrir('Importar clientes', `<div class="imp-op">
-    ${temPicker ? `<button class="btn btn-ouro" id="imp-pick"><svg class="ic"><use href="#i-clientes"/></svg>Escolher dos contatos do celular</button>` : ''}
-    <label class="btn ${temPicker ? 'btn-cafe' : 'btn-ouro'} enviar-ft"><svg class="ic"><use href="#i-tel"/></svg>Arquivo de contatos (.vcf)<input type="file" accept=".vcf,text/vcard,text/x-vcard,text/directory" id="imp-vcf"></label>
+    <button class="btn btn-ouro" id="imp-pick"><svg class="ic"><use href="#i-clientes"/></svg>Escolher dos contatos do celular</button>
+    <label class="btn btn-cafe enviar-ft"><svg class="ic"><use href="#i-tel"/></svg>Arquivo de contatos (.vcf)<input type="file" accept=".vcf,text/vcard,text/x-vcard,text/directory" id="imp-vcf"></label>
     <label class="btn btn-linha enviar-ft"><svg class="ic"><use href="#i-doc"/></svg>Planilha (Excel ou CSV)<input type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" id="imp-plan"></label></div>
     <details class="como"><summary>iPhone: como tirar todos os contatos</summary><ol><li>Abra o app <b>Contatos</b> e toque em <b>Listas</b> (canto de cima, à esquerda).</li><li>Toque e segure <b>Todos os Contatos</b> e escolha <b>Exportar</b>.</li><li>Salve em <b>Arquivos</b>.</li><li>Volte aqui, toque em <b>Arquivo de contatos (.vcf)</b> e escolha o arquivo.</li></ol><p>No próximo passo você marca quem entra como cliente.</p></details>
     <details class="como"><summary>Android: como tirar os contatos</summary><ol><li>No Chrome do Android, use o botão <b>Escolher dos contatos do celular</b>, se ele aparecer.</li><li>Ou: app <b>Contatos</b> → Configurações → <b>Exportar</b> → salve o arquivo .vcf e escolha aqui.</li></ol></details>
     <details class="como"><summary>Do app Minha Agenda</summary><p>Se a Thalita conseguir uma planilha (Excel ou CSV) de clientes ou de agendamentos do Minha Agenda, escolha em <b>Planilha</b>: o app reconhece as colunas sozinho (nome, telefone, aniversário, data, hora, serviço, valor). Se o Minha Agenda não tiver exportação, peça ao suporte deles uma cópia dos seus dados (pela LGPD, ela tem direito a receber).</p></details>`);
   const pick = document.getElementById('imp-pick');
-  if (pick) pick.onclick = async () => { try { const cs = await navigator.contacts.select(['name', 'tel'], { multiple: true }); previaImport(cs.map((c) => ({ nome: (c.name || [])[0] || '', telefone: telBR((c.tel || [])[0] || '') })).filter((x) => x.nome || x.telefone), false, 'Contatos do celular'); } catch (e) { toast('Não consegui abrir os contatos'); } };
+  if (pick) pick.onclick = async () => {
+    if (!temPicker) return ajudaPicker();
+    try { const cs = await navigator.contacts.select(['name', 'tel'], { multiple: true }); if (!cs.length) return; previaImport(cs.map((c) => ({ nome: (c.name || []).find(Boolean) || '', telefone: telBR((c.tel || []).find((t) => soDig(t).length >= 10) || (c.tel || [])[0] || '') })).filter((x) => x.nome || x.telefone), false, 'Contatos do celular'); } catch (e) { if (e && e.name !== 'AbortError') toast('Não consegui abrir os contatos'); }
+  };
   document.getElementById('imp-vcf').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; previaImport(parseVcf(await f.text()), false, f.name); };
   document.getElementById('imp-plan').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const r = await lerPlanilha(f); previaImport(r.itens, r.temAgenda, f.name); } catch (err) { console.error(err); toast('Não consegui ler a planilha'); } };
+}
+function ajudaPicker() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  abrir2('Liberar os contatos', ios ? `<p>O iPhone deixa o app abrir a lista de contatos, mas essa opção vem desligada. Faça uma vez só:</p>
+    <ol class="passos"><li>Abra <b>Ajustes</b> do iPhone.</li><li>Toque em <b>Apps</b> e depois em <b>Safari</b> (em iPhones mais antigos, <b>Safari</b> fica direto na lista).</li><li>Desça até o fim e toque em <b>Avançado</b>.</li><li>Toque em <b>Feature Flags</b> (Recursos).</li><li>Ligue <b>Contact Picker API</b>.</li><li>Feche o app do ateliê por completo e abra de novo.</li></ol>
+    ${standalone ? '<p class="dica-txt">Se mesmo assim o botão não abrir os contatos, abra o endereço do app pelo Safari (makeupthalita.pages.dev/app) e importe por lá: é só uma vez.</p>' : ''}
+    <p class="dica-txt">Outra saída, que traz todos de uma vez: app Contatos → Listas → segure "Todos os Contatos" → Exportar → Salvar em Arquivos, e escolha o arquivo em "Arquivo de contatos (.vcf)".</p>`
+    : `<p>Este navegador não abre a lista de contatos. No Android, use o <b>Google Chrome</b>. Ou exporte os contatos em arquivo (.vcf) e escolha em "Arquivo de contatos".</p>`, `<button class="btn btn-ouro" data-fechar2>Entendi</button>`);
 }
 function previaImport(itens, temAgenda, fonte) {
   const existentes = new Map(D.clientes.filter((c) => chaveTel(c.telefone)).map((c) => [chaveTel(c.telefone), c]));
@@ -1430,6 +1472,7 @@ async function cliquesCRM(t, ds) {
   if (ds.lembrar) { const a = D.agenda.find((x) => x.id === ds.lembrar); const m = msgPorTitulo('lembrete'); compor({ cliente: cliente(a.clienteId), ag: a }, m ? m.texto : 'Oi, #{cliente}! Lembrete do seu horário #{data_horario}.', m); const o = modal2.querySelector('#cmp-zap'); if (o) { const f = o.onclick; o.onclick = () => { f(); enviadosHoje.add(a.id); verLembretes(verLembretes.dia); }; } return true; }
   if (ds.pdfAg !== undefined) { pdfAgenda(); return true; }
   if (ds.expediente !== undefined) { formExpediente(); return true; }
+  if (ds.sincCal !== undefined) { if (demo) { toast('No modo demonstração não há link de agenda'); return true; } formCalendario(); return true; }
   if (ds.novaMsg !== undefined) { formMensagem(); return true; }
   if (ds.edMsg) { formMensagem(D.mensagens.find((x) => x.id === ds.edMsg)); return true; }
   if (ds.enviarMsg) { const m = D.mensagens.find((x) => x.id === ds.enviarMsg); escolherCliente((c) => compor({ cliente: c, ag: proxAgDe(c) || {} }, m.texto, m)); return true; }

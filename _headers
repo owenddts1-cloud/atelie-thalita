@@ -20,3 +20,7 @@
 
 /app/app.js
   Cache-Control: no-cache
+
+/calendario/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex

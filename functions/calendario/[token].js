@@ -1,4 +1,4 @@
-// Calendário do ateliê no formato .ics, para assinar no iPhone (Calendário) e no Google Agenda.
+// Calendário do estúdio no formato .ics, para assinar no iPhone (Calendário) e no Google Agenda.
 // Endereço: https://makeupthalita.pages.dev/calendario/<link secreto>.ics
 // Só usa a chave pública do Supabase; quem decide se o link vale é a função agenda_ics no banco.
 const SUPA = 'https://qcnckzzjsrlqouxqseej.supabase.co';
@@ -25,7 +25,7 @@ export async function onRequestGet({ params }) {
   const lista = await r.json();
   const agora = new Date(); const stamp = agora.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Atelie Thalita Gabriela//Agenda//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'X-WR-CALNAME:Ateliê Thalita', 'X-WR-TIMEZONE:America/Sao_Paulo', 'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M',
+    'X-WR-CALNAME:Estúdio Thalita', 'X-WR-TIMEZONE:America/Sao_Paulo', 'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M',
     'BEGIN:VTIMEZONE', 'TZID:America/Sao_Paulo', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:-0300', 'TZOFFSETTO:-0300', 'TZNAME:-03', 'END:STANDARD', 'END:VTIMEZONE'];
   for (const a of lista) {
     if (!a.data) continue;
@@ -33,7 +33,7 @@ export async function onRequestGet({ params }) {
     const ini = hm(a.hora), fim = hm(a.hora_fim);
     const resumo = bloq ? (a.titulo || 'Compromisso') : [a.cliente || 'Cliente', a.servico].filter(Boolean).join(' · ');
     const desc = bloq ? (a.obs || '') : [
-      a.telefone ? 'WhatsApp: ' + a.telefone : '', a.servico ? 'Serviço: ' + a.servico : '',
+      a.telefone ? 'WhatsApp: ' + a.telefone : '', a.servico ? 'Serviço: ' + a.servico : '', Array.isArray(a.profissionais) && a.profissionais.length ? 'Com: ' + a.profissionais.join(', ') : '',
       'Valor: ' + brl(a.valor) + (Number(a.sinal) ? ' · entrada ' + brl(a.sinal) : ''),
       a.status === 'pendente' ? 'Situação: à confirmar' : 'Situação: ' + a.status, a.obs ? 'Obs.: ' + a.obs : ''].filter(Boolean).join('\n');
     L.push('BEGIN:VEVENT', `UID:${a.id}@makeupthalita`, `DTSTAMP:${stamp}`);
@@ -48,7 +48,7 @@ export async function onRequestGet({ params }) {
     }
     L.push('SUMMARY:' + limpa((a.status === 'pendente' && !bloq ? '(à confirmar) ' : '') + resumo));
     if (desc) L.push('DESCRIPTION:' + limpa(desc));
-    if (!bloq) L.push('LOCATION:' + limpa(a.local && a.local !== 'Ateliê' ? a.local : 'Ateliê Thalita Gabriela - Rua Geraldo Nassif Salomão, 20, Centro, Sarzedo - MG'));
+    if (!bloq) L.push('LOCATION:' + limpa(a.local && a.local !== 'Estúdio' && a.local !== 'Ateliê' ? a.local : 'Estúdio Thalita Gabriela - Rua Geraldo Nassif Salomão, 20, Centro, Sarzedo - MG'));
     L.push('TRANSP:OPAQUE', 'STATUS:' + (a.status === 'pendente' ? 'TENTATIVE' : 'CONFIRMED'));
     if (!bloq && ini) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + limpa(resumo), 'TRIGGER:-PT60M', 'END:VALARM');
     L.push('END:VEVENT');

@@ -1,10 +1,10 @@
-/* Ateliê Thalita Gabriela - app de gestão (clientes, agenda, documentos, financeiro, fotos, catálogo e site)
+/* Estúdio Thalita Gabriela - app de gestão (clientes, agenda, documentos, financeiro, fotos, catálogo e site)
    Os dados ficam no Supabase (config em ../config.js). Sem config, abre em modo demonstração. */
 (() => {
 'use strict';
 const CFG = window.ATELIE_CFG || {};
 const RAIZ = CFG.raiz != null ? CFG.raiz : '../';
-const SITE_PADRAO = {"hero_olho": "Ateliê de maquiagem e penteado · Sarzedo, MG", "hero_titulo": "Maquiagem que dura *a festa inteira.*", "hero_texto": "Preparação de pele completa, produtos profissionais e atendimento com hora marcada, feito só para você.", "hero_selo": "Ateliê Make Up", "foto_hero": "img/thalita-arco.webp", "diferenciais": "Preparação de pele completa\nProdutos profissionais e importados\nHora marcada e pontualidade\nNoivas, madrinhas e festas\nNota 5,0 no Google", "serv_titulo": "Para cada ocasião, *a sua melhor versão*", "serv_texto": "Toda maquiagem inclui preparação de pele. Arraste para o lado, escolha o serviço e receba o orçamento no WhatsApp.", "mostrar_precos": false, "noiva_titulo": "O seu grande dia começa *no ateliê*", "foto_noiva": "img/noiva-veu.webp", "sobre_titulo": "Prazer, *Thalita Gabriela*", "sobre_texto": "Maquiadora e cabeleireira em Sarzedo, a Thalita atende no ateliê do Centro, sempre com hora marcada, para dar a cada cliente o tempo e a atenção que o momento pede.\n\nO foco é uma pele bonita e natural, que resolve olheiras e marcas sem pesar, e uma make que aguenta a festa do começo ao fim.", "foto_sobre": "img/thalita-familia.webp", "agendar_texto": "As datas de sábado e de casamento costumam fechar primeiro. Chame com antecedência e deixe o resto com a Thalita.", "atendimento": "Somente com hora marcada", "endereco": "Rua Geraldo Nassif Salomão, 20, Centro, Sarzedo, MG", "whatsapp": "5531996919309", "instagram": "make.thalita", "site_url": "https://makeupthalita.pages.dev", "cat_titulo": "Catálogo de serviços", "cat_frase": "maquiagem que dura a festa inteira", "foto_capa_catalogo": "img/thalita-arco.webp", "cat_sobre": "Maquiadora e cabeleireira em Sarzedo, a Thalita atende no ateliê do Centro, sempre com hora marcada, para dar a cada cliente o tempo e a atenção que o momento pede. O foco é uma pele bonita e natural, que resolve olheiras e marcas sem pesar, e uma make que aguenta a festa do começo ao fim.", "nota": "5,0"};
+const SITE_PADRAO = {"hero_olho": "Estúdio de maquiagem e penteado · Sarzedo, MG", "hero_titulo": "Maquiagem que dura *a festa inteira.*", "hero_texto": "Preparação de pele completa, produtos profissionais e atendimento com hora marcada, feito só para você.", "hero_selo": "Estúdio Make Up", "foto_hero": "img/thalita-arco.webp", "diferenciais": "Preparação de pele completa\nProdutos profissionais e importados\nHora marcada e pontualidade\nNoivas, madrinhas e festas\nNota 5,0 no Google", "serv_titulo": "Para cada ocasião, *a sua melhor versão*", "serv_texto": "Toda maquiagem inclui preparação de pele. Arraste para o lado, escolha o serviço e receba o orçamento no WhatsApp.", "mostrar_precos": false, "noiva_titulo": "O seu grande dia começa *no estúdio*", "foto_noiva": "img/noiva-veu.webp", "sobre_titulo": "Prazer, *Thalita Gabriela*", "sobre_texto": "Maquiadora e cabeleireira em Sarzedo, a Thalita atende no estúdio do Centro, sempre com hora marcada, para dar a cada cliente o tempo e a atenção que o momento pede.\n\nO foco é uma pele bonita e natural, que resolve olheiras e marcas sem pesar, e uma make que aguenta a festa do começo ao fim.", "foto_sobre": "img/thalita-familia.webp", "agendar_texto": "As datas de sábado e de casamento costumam fechar primeiro. Chame com antecedência e deixe o resto com a Thalita.", "atendimento": "Somente com hora marcada", "endereco": "Rua Geraldo Nassif Salomão, 20, Centro, Sarzedo, MG", "whatsapp": "5531996919309", "instagram": "make.thalita", "site_url": "https://makeupthalita.pages.dev", "cat_titulo": "Catálogo de serviços", "cat_frase": "maquiagem que dura a festa inteira", "foto_capa_catalogo": "img/thalita-arco.webp", "cat_sobre": "Maquiadora e cabeleireira em Sarzedo, a Thalita atende no estúdio do Centro, sempre com hora marcada, para dar a cada cliente o tempo e a atenção que o momento pede. O foco é uma pele bonita e natural, que resolve olheiras e marcas sem pesar, e uma make que aguenta a festa do começo ao fim.", "nota": "5,0"};
 const ATELIE_PADRAO = { pix: '', validade: 7, condicoes: 'A data fica reservada após o pagamento do sinal. O restante é pago no dia do atendimento.', meta_mes: 0 };
 
 /* ---------- utilidades ---------- */
@@ -40,7 +40,7 @@ const contato = () => { const s = D.site; return { zap: soDig(s.whatsapp) || '55
 /* ---------- dados ---------- */
 const TABELAS = ['clientes', 'servicos', 'agenda', 'documentos', 'lancamentos', 'fotos', 'mensagens'];
 const D = { mensagens: [], clientes: [], servicos: [], agenda: [], documentos: [], lancamentos: [], fotos: [], config: Object.assign({}, ATELIE_PADRAO), site: Object.assign({}, SITE_PADRAO) };
-let v2 = true; const COLS_V2 = new Set(['hora_fim', 'tipo', 'titulo', 'pago', 'anamnese']);
+let v2 = true; const COLS_V2 = new Set(['hora_fim', 'tipo', 'titulo', 'pago', 'anamnese', 'profissionais']);
 let sb = null, demo = false, usuario = null, carregando = false;
 const estadoEl = document.getElementById('estado');
 const snake = (k) => k.replace(/[A-Z]/g, (m) => '_' + m.toLowerCase());
@@ -110,14 +110,14 @@ const fotosOrd = () => D.fotos.slice().sort((a, b) => (a.ordem || 0) - (b.ordem 
 const servOrd = () => D.servicos.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || (a.nome || '').localeCompare(b.nome || ''));
 
 const MSGS_PADRAO = [
-  { titulo: 'Confirmação de agendamento', ordem: 1, texto: 'Oi, #{cliente}! Tudo certo com o seu horário de #{servico} #{data_horario}, no ateliê (#{endereco}).\n\nVenha com o rosto limpo, sem maquiagem. Qualquer imprevisto, me avise com antecedência. Até lá!' },
+  { titulo: 'Confirmação de agendamento', ordem: 1, texto: 'Oi, #{cliente}! Tudo certo com o seu horário de #{servico} #{data_horario}, no estúdio (#{endereco}), com #{profissionais}.\n\nVenha com o rosto limpo, sem maquiagem. Qualquer imprevisto, me avise com antecedência. Até lá!' },
   { titulo: 'Lembrete do dia anterior', ordem: 2, texto: 'Oi, #{cliente}! Passando para lembrar do seu horário amanhã: #{servico} #{data_horario}. Venha com o rosto limpo. Posso confirmar?' },
   { titulo: 'Não atrasar!', ordem: 3, texto: '#{cliente}, para tudo sair perfeito, chegue no horário combinado (#{hora}). Atrasos podem diminuir o tempo do seu atendimento. Obrigada!' },
   { titulo: 'Retorno após atendimento', ordem: 4, texto: 'Oi, #{cliente}! Amei te arrumar. Se puder, deixe sua avaliação no Google, ajuda muito o meu trabalho: #{avaliar}\n\nE marca @make.thalita nas fotos!' },
   { titulo: 'Sinal para reservar', ordem: 5, texto: 'Para reservar o seu horário de #{servico} (#{data} às #{hora}), o sinal é de #{sinal}. Pix: #{pix}. Me mande o comprovante por aqui que eu já confirmo.' },
   { titulo: 'Cobrança gentil', ordem: 6, texto: 'Oi, #{cliente}! Tudo bem? Ficou um valor em aberto de #{restante} do seu atendimento de #{servico}. Pix: #{pix}. Obrigada!' },
   { titulo: 'Feliz aniversário', ordem: 7, texto: 'Feliz aniversário, #{cliente}! Que seu dia seja lindo. Um beijo da Thalita! Quando quiser se arrumar para comemorar, é só chamar.' },
-  { titulo: 'Catálogo e site', ordem: 8, texto: 'Oi, #{cliente}! Aqui estão os serviços e valores do ateliê: #{site}\nInstagram: #{instagram}' },
+  { titulo: 'Catálogo e site', ordem: 8, texto: 'Oi, #{cliente}! Aqui estão os serviços e valores do estúdio: #{site}\nInstagram: #{instagram}' },
 ];
 function exemplo() {
   const h = hojeISO(); const mais = (n) => { const d = new Date(h + 'T12:00'); d.setDate(d.getDate() + n); return isoLocal(d); };
@@ -134,20 +134,23 @@ function exemplo() {
     { id: 'c4', nome: 'Carla Menezes', telefone: '(31) 95555-4444', origem: 'Indicação' },
   ];
   D.agenda = [
-    { id: 'a1', clienteId: 'c1', data: h, hora: '09:00', servico: 'Maquiagem + penteado', valor: 280, sinal: 80, status: 'confirmado', local: 'Ateliê', pagamento: 'Pix' },
-    { id: 'a2', clienteId: 'c3', data: h, hora: '14:30', servico: 'Maquiagem social', valor: 180, sinal: 0, status: 'pendente', local: 'Ateliê' },
+    { id: 'a1', clienteId: 'c1', data: h, hora: '09:00', servico: 'Maquiagem + penteado', valor: 280, sinal: 80, status: 'confirmado', local: 'Estúdio', pagamento: 'Pix' },
+    { id: 'a2', clienteId: 'c3', data: h, hora: '14:30', servico: 'Maquiagem social', valor: 180, sinal: 0, status: 'pendente', local: 'Estúdio' },
     { id: 'a3', clienteId: 'c2', data: mais(3), hora: '07:00', servico: 'Noivas', valor: 950, sinal: 300, status: 'confirmado', local: 'Domicílio', pagamento: 'Pix' },
-    { id: 'a4', clienteId: 'c4', data: mais(-2), hora: '16:00', servico: 'Maquiagem social', valor: 180, sinal: 50, status: 'realizado', local: 'Ateliê', pagamento: 'Pix' },
-    { id: 'a5', clienteId: 'c1', data: mais(-33), hora: '10:00', servico: 'Penteado', valor: 130, sinal: 0, status: 'realizado', local: 'Ateliê', pagamento: 'Dinheiro' },
-    { id: 'a6', clienteId: 'c2', data: mais(-65), hora: '10:00', servico: 'Maquiagem + penteado', valor: 280, sinal: 0, status: 'realizado', local: 'Ateliê', pagamento: 'Cartão de crédito' },
+    { id: 'a4', clienteId: 'c4', data: mais(-2), hora: '16:00', servico: 'Maquiagem social', valor: 180, sinal: 50, status: 'realizado', local: 'Estúdio', pagamento: 'Pix' },
+    { id: 'a5', clienteId: 'c1', data: mais(-33), hora: '10:00', servico: 'Penteado', valor: 130, sinal: 0, status: 'realizado', local: 'Estúdio', pagamento: 'Dinheiro' },
+    { id: 'a6', clienteId: 'c2', data: mais(-65), hora: '10:00', servico: 'Maquiagem + penteado', valor: 280, sinal: 0, status: 'realizado', local: 'Estúdio', pagamento: 'Cartão de crédito' },
   ];
   D.agenda.forEach((a) => { const s = D.servicos.find((x) => x.nome === a.servico); a.tipo = 'atendimento'; a.horaFim = hhmm(minutos(a.hora) + duracaoMin(s && s.duracao)); });
   D.agenda.find((a) => a.id === 'a4').pago = 120;
   D.agenda.push({ id: 'b1', tipo: 'bloqueio', titulo: 'Almoço', data: h, hora: '12:00', horaFim: '13:00', status: 'confirmado', valor: 0, sinal: 0 }, { id: 'e1', tipo: 'espera', clienteId: 'c4', servico: 'Noivas', data: mais(10), status: 'pendente', obs: 'Prefere manhã', valor: 0, sinal: 0 });
+  D.config.equipe = [{ nome: 'Thalita', telefone: '' }, { nome: 'Júlia', telefone: '(31) 99999-0000' }];
+  D.agenda.forEach((a) => { if (a.tipo === 'atendimento') a.profissionais = ['Thalita']; });
+  D.agenda.find((a) => a.id === 'a3').profissionais = ['Thalita', 'Júlia'];
   D.clientes[0].anamnese = { pele: 'Oleosa', alergias: 'Nenhuma', estilo: 'Natural', atualizada: h };
   D.mensagens = MSGS_PADRAO.map((m, i) => Object.assign({ id: 'pm' + i }, m));
   D.documentos = [{ id: 'd1', tipo: 'orcamento', numero: 1, clienteId: 'c2', data: h, evento: mais(60), itens: [{ nome: 'Noivas', qtd: 1, preco: 950 }, { nome: 'Maquiagem + penteado', qtd: 3, preco: 250 }], desconto: 0, sinal: 300, status: 'enviado', obs: '' }];
-  D.lancamentos = [{ id: 'l1', data: mais(-5), tipo: 'saida', categoria: 'Produtos e maquiagem', descricao: 'Base e pó', valor: 160, forma: 'Pix' }, { id: 'l2', data: mais(-20), tipo: 'saida', categoria: 'Aluguel e contas', descricao: 'Aluguel do ateliê', valor: 400, forma: 'Pix' }];
+  D.lancamentos = [{ id: 'l1', data: mais(-5), tipo: 'saida', categoria: 'Produtos e maquiagem', descricao: 'Base e pó', valor: 160, forma: 'Pix' }, { id: 'l2', data: mais(-20), tipo: 'saida', categoria: 'Aluguel e contas', descricao: 'Aluguel do estúdio', valor: 400, forma: 'Pix' }];
   D.fotos = ['noiva-lirios', 'penteado-perolas', 'noiva-veu-longo', 'penteado-cachos-flores', 'noiva-robe-buque', 'social-batom'].map((f, k) => ({ id: 'f' + k, url: 'img/' + f + '.webp', categoria: f.split('-')[0] === 'social' ? 'social' : f.split('-')[0], legenda: f.replace(/-/g, ' '), ordem: k + 1, noSite: true, noCatalogo: k < 4 }));
 }
 function entrarDemo() { demo = true; exemplo(); estadoEl.textContent = 'Modo demonstração'; render(); }
@@ -156,7 +159,7 @@ function entrarDemo() { demo = true; exemplo(); estadoEl.textContent = 'Modo dem
 const loginEl = document.getElementById('login');
 function telaLogin(msg) {
   loginEl.hidden = false;
-  loginEl.innerHTML = `<div class="caixa"><div class="cab"><img src="img/logo_mark_bege.svg" alt=""><h1>Ateliê <em>Thalita</em></h1><p>Entre para ver a agenda, as clientes e o financeiro</p></div>
+  loginEl.innerHTML = `<div class="caixa"><div class="cab"><img src="img/logo_mark_bege.svg" alt=""><h1>Estúdio <em>Thalita</em></h1><p>Entre para ver a agenda, as clientes e o financeiro</p></div>
   <form id="f-login"><div class="campo"><label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" required></div>
   <div class="campo"><label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password" required></div>
   <p class="erro" id="l-erro">${esc(msg || '')}</p><button class="btn btn-cafe" type="submit">Entrar</button><button class="link" type="button" id="l-esqueci">Esqueci a senha</button></form></div>`;
@@ -233,7 +236,7 @@ const bannerDemo = () => demo ? `<div class="demo"><svg class="ic"><use href="#i
 const vazio = (ic, t) => `<div class="vazio"><svg class="ic"><use href="#i-${ic}"/></svg>${t}</div>`;
 function linhaAg(a) {
   const c = cliente(a.clienteId);
-  return `<div class="item"><div class="hora">${esc(a.hora || '--:--')}<small>${esc(dataBR(a.data).slice(0, 5))}</small></div><div><b>${esc(c.nome)}</b><p>${esc(a.servico || '')} · ${esc(a.local || 'Ateliê')}${a.sinal ? ' · sinal ' + brl(a.sinal) : ''}</p></div><div style="display:flex;gap:6px;align-items:center"><span class="selo ${STATUS_AG[a.status] || ''}">${esc(a.status === 'pendente' ? 'à confirmar' : a.status || 'pendente')}</span>${a.status === 'realizado' && restante(a) > 0 ? '<span class="selo verm">devendo</span>' : ''}<button class="btn btn-leve btn-sm" data-ver-ag="${esc(a.id)}" aria-label="Abrir atendimento"><svg class="ic"><use href="#i-dir"/></svg></button></div></div>`;
+  return `<div class="item"><div class="hora">${esc(a.hora || '--:--')}<small>${esc(dataBR(a.data).slice(0, 5))}</small></div><div><b>${esc(c.nome)}</b><p>${esc(a.servico || '')} · ${esc(a.local || 'Estúdio')}${a.sinal ? ' · sinal ' + brl(a.sinal) : ''}</p></div><div style="display:flex;gap:6px;align-items:center"><span class="selo ${STATUS_AG[a.status] || ''}">${esc(a.status === 'pendente' ? 'à confirmar' : a.status || 'pendente')}</span>${a.status === 'realizado' && restante(a) > 0 ? '<span class="selo verm">devendo</span>' : ''}<button class="btn btn-leve btn-sm" data-ver-ag="${esc(a.id)}" aria-label="Abrir atendimento"><svg class="ic"><use href="#i-dir"/></svg></button></div></div>`;
 }
 function barrasH(pares, fmt) {
   const max = Math.max(1, ...pares.map((x) => x[1]));
@@ -591,14 +594,14 @@ function papelHTML(d) {
   const c = cliente(d.clienteId), t = totalDoc(d), cfg = D.config, k = contato();
   const titulo = (TIPOS[d.tipo] || 'Documento') + ' nº ' + String(d.numero || '').padStart(4, '0');
   const texto = d.tipo === 'comprovante' ? `<div class="bl"><p>Recebi de <b>${esc(c.nome)}</b> o valor de <b>${brl(d.status === 'pago' ? t.tot : (d.sinal || 0))}</b> referente aos serviços abaixo${d.evento ? ', para o dia ' + esc(dataBR(d.evento)) : ''}, pago via ${esc(d.pagamento || 'Pix')}.</p></div>` : '';
-  return `<div class="papel"><div class="cab"><img src="img/logo_mark_bege.svg" alt=""><div><b>Ateliê Thalita Gabriela Make Up</b><small>${esc(k.end)} · WhatsApp ${esc(k.fone)} · @${esc(k.ig)}</small></div></div>
+  return `<div class="papel"><div class="cab"><img src="img/logo_mark_bege.svg" alt=""><div><b>Estúdio Thalita Gabriela Make Up</b><small>${esc(k.end)} · WhatsApp ${esc(k.fone)} · @${esc(k.ig)}</small></div></div>
   <div class="tt"><h4>${titulo}</h4><span>${esc(dataBR(d.data))}</span></div>
   <div class="bl"><b>Cliente:</b> ${esc(c.nome)}${c.telefone ? ' · ' + esc(c.telefone) : ''}${d.evento ? `<br><b>Data do evento:</b> ${esc(dataBR(d.evento))}` : ''}</div>${texto}
   <div class="bl"><table><thead><tr><th>Serviço</th><th class="num">Qtd</th><th class="num">Valor</th><th class="num">Total</th></tr></thead><tbody>${(d.itens || []).map((i) => `<tr><td>${esc(i.nome)}</td><td class="num">${esc(i.qtd)}</td><td class="num">${brl(i.preco)}</td><td class="num">${brl(i.qtd * i.preco)}</td></tr>`).join('')}</tbody></table></div>
   <div class="tot">${d.desconto ? `<span>Subtotal ${brl(t.sub)} · desconto ${brl(d.desconto)}</span>` : ''}<b>Total ${brl(t.tot)}</b>${d.sinal ? `<span>Sinal ${brl(d.sinal)} · restante ${brl(t.rest)}</span>` : ''}</div>
   <div class="rod">${d.tipo === 'orcamento' ? `Orçamento válido por ${esc(cfg.validade || 7)} dias. ` : ''}${esc(cfg.condicoes || '')}${cfg.pix ? ' Pix: ' + esc(cfg.pix) + '.' : ''}${d.obs ? '<br>' + esc(d.obs) : ''}</div></div>`;
 }
-function resumoTexto(d) { const c = cliente(d.clienteId), t = totalDoc(d); return `Oi, ${(c.nome || '').split(' ')[0]}! Segue o seu ${(TIPOS[d.tipo] || 'documento').toLowerCase()} do Ateliê Thalita Gabriela:\n` + (d.itens || []).map((i) => `• ${i.nome}${i.qtd > 1 ? ' x' + i.qtd : ''}: ${brl(i.qtd * i.preco)}`).join('\n') + `\nTotal: ${brl(t.tot)}` + (d.sinal ? `\nSinal para reservar: ${brl(d.sinal)}` : '') + (d.evento ? `\nData: ${dataBR(d.evento)}` : '') + (D.config.pix ? `\nPix: ${D.config.pix}` : '') + `\nO PDF vai em anexo.`; }
+function resumoTexto(d) { const c = cliente(d.clienteId), t = totalDoc(d); return `Oi, ${(c.nome || '').split(' ')[0]}! Segue o seu ${(TIPOS[d.tipo] || 'documento').toLowerCase()} do Estúdio Thalita Gabriela:\n` + (d.itens || []).map((i) => `• ${i.nome}${i.qtd > 1 ? ' x' + i.qtd : ''}: ${brl(i.qtd * i.preco)}`).join('\n') + `\nTotal: ${brl(t.tot)}` + (d.sinal ? `\nSinal para reservar: ${brl(d.sinal)}` : '') + (d.evento ? `\nData: ${dataBR(d.evento)}` : '') + (D.config.pix ? `\nPix: ${D.config.pix}` : '') + `\nO PDF vai em anexo.`; }
 function verDoc(d) {
   const c = cliente(d.clienteId);
   abrir((TIPOS[d.tipo] || 'Documento') + ' nº ' + String(d.numero || '').padStart(4, '0'), papelHTML(d), `<button class="btn btn-linha" id="ed"><svg class="ic"><use href="#i-editar"/></svg>Editar</button><a class="btn btn-leve" href="${esc(zap(c.telefone, resumoTexto(d)))}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-whats"/></svg>Mandar resumo</a><button class="btn btn-ouro" id="pdf"><svg class="ic"><use href="#i-pdf"/></svg>Baixar PDF</button>`);
@@ -616,7 +619,7 @@ function telaConta() {
   abrir('Conta e backup', `<div class="grade">
     <div class="cartao"><h2>Conta</h2><p style="font-size:14px;color:var(--taupe)">${demo ? 'Modo demonstração' : 'Entrou como <b>' + esc(usuario && usuario.email) + '</b>'}</p>${demo ? '' : `<div class="acoes" style="margin-top:12px"><button class="btn btn-leve btn-sm" id="c-senha">Trocar senha</button><button class="btn btn-linha btn-sm" id="c-sair"><svg class="ic"><use href="#i-sair"/></svg>Sair</button></div>`}</div>
     <div class="cartao"><h2>Planilhas <small>abrem no Excel e no Google Planilhas</small></h2><div class="acoes"><button class="btn btn-leve btn-sm" data-csv="clientes">Clientes</button><button class="btn btn-leve btn-sm" data-csv="agenda">Atendimentos</button><button class="btn btn-leve btn-sm" data-csv="documentos">Documentos</button><button class="btn btn-leve btn-sm" data-csv="financeiro">Financeiro</button></div></div>
-    <div class="cartao"><h2>Agenda no iPhone e no Google</h2><p class="dica-txt">Os atendimentos aparecem sozinhos no Calendário do celular.</p><div class="acoes" style="margin-top:10px"><button class="btn btn-ouro btn-sm" data-sinc-cal><svg class="ic"><use href="#i-sinc"/></svg>Configurar</button></div></div>
+    <div class="cartao"><h2>Agenda no iPhone e no Google</h2><p class="dica-txt">Os atendimentos aparecem sozinhos no Calendário do celular.</p><div class="acoes" style="margin-top:10px"><button class="btn btn-leve btn-sm" data-equipe><svg class="ic"><use href="#i-clientes"/></svg>Equipe</button><button class="btn btn-ouro btn-sm" data-sinc-cal><svg class="ic"><use href="#i-sinc"/></svg>Configurar</button></div></div>
     <div class="cartao"><h2>Espaço usado <small>plano grátis do Supabase</small></h2><div id="uso"><p class="dica-txt">Medindo…</p></div></div>
     <div class="cartao"><h2>Cópia de segurança</h2><p class="dica-txt">Baixe uma cópia completa de tudo (clientes, agenda, documentos, financeiro, serviços, fotos e textos do site). Guarde no Google Drive uma vez por mês.</p><div class="acoes"><button class="btn btn-ouro btn-sm" id="c-backup"><svg class="ic"><use href="#i-baixar"/></svg>Baixar cópia completa</button><label class="btn btn-linha btn-sm enviar-ft">Restaurar uma cópia<input type="file" accept="application/json,.json" id="c-restaura"></label></div></div>
   </div>`);
@@ -628,11 +631,11 @@ function telaConta() {
 async function baixarBackup() {
   const pacote = { app: 'atelie-thalita', versao: 1, exportado_em: new Date().toISOString(), tabelas: {}, config: [{ chave: 'site', valor: D.site }, { chave: 'atelie', valor: D.config }] };
   TABELAS.forEach((t) => { pacote.tabelas[t] = D[t].map((x) => paraDB(x, true)); });
-  await baixar('Backup Ateliê Thalita ' + hojeISO() + '.json', new Blob([JSON.stringify(pacote, null, 1)], { type: 'application/json' }));
+  await baixar('Backup Estúdio Thalita ' + hojeISO() + '.json', new Blob([JSON.stringify(pacote, null, 1)], { type: 'application/json' }));
 }
 async function restaurar(file) {
   let p; try { p = JSON.parse(await file.text()); } catch (e) { toast('Arquivo inválido'); return; }
-  if (!p || p.app !== 'atelie-thalita' || !p.tabelas) { toast('Este arquivo não é um backup do ateliê'); return; }
+  if (!p || p.app !== 'atelie-thalita' || !p.tabelas) { toast('Este arquivo não é um backup do estúdio'); return; }
   abrir('Restaurar cópia', `<p>Restaurar a cópia de <b>${esc(dataBR((p.exportado_em || '').slice(0, 10)))}</b>? Os registros da cópia voltam para o app. O que foi criado depois continua.</p>`, `<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="sim">Restaurar</button>`);
   document.getElementById('sim').onclick = async () => {
     toast('Restaurando…');
@@ -655,7 +658,7 @@ async function baixarCsv(qual) {
   else if (qual === 'agenda') { nome = 'Atendimentos'; txt = csv(ats().sort((a, b) => (a.data || '').localeCompare(b.data || '')), [['Data', (a) => dataBR(a.data)], ['Hora', (a) => a.hora], ['Fim', (a) => a.horaFim || ''], ['Cliente', (a) => cliente(a.clienteId).nome], ['Serviço', (a) => a.servico], ['Valor', (a) => Number(a.valor) || 0], ['Sinal', (a) => Number(a.sinal) || 0], ['Pago', (a) => pagoDe(a)], ['Falta', (a) => restante(a)], ['Pagamento', (a) => a.pagamento], ['Local', (a) => a.local], ['Situação', (a) => a.status]]); }
   else if (qual === 'documentos') { nome = 'Documentos'; txt = csv(D.documentos.slice().sort((a, b) => (a.data || '').localeCompare(b.data || '')), [['Tipo', (d) => TIPOS[d.tipo]], ['Número', (d) => d.numero], ['Data', (d) => dataBR(d.data)], ['Cliente', (d) => cliente(d.clienteId).nome], ['Evento', (d) => dataBR(d.evento)], ['Serviços', (d) => (d.itens || []).map((i) => i.qtd + 'x ' + i.nome).join(', ')], ['Desconto', (d) => Number(d.desconto) || 0], ['Sinal', (d) => Number(d.sinal) || 0], ['Total', (d) => totalDoc(d).tot], ['Situação', (d) => d.status], ['Pagamento', (d) => d.pagamento]]); }
   else { const p = periodo(), n = numeros(p); nome = 'Financeiro ' + p.nome; const movs = [...n.real.map((a) => ({ data: a.data, tipo: 'Entrada', cat: 'Atendimento', desc: (a.servico || '') + ' - ' + cliente(a.clienteId).nome, forma: a.pagamento, valor: Number(a.valor) || 0 })), ...n.ent.map((l) => ({ data: l.data, tipo: 'Entrada', cat: l.categoria, desc: l.descricao, forma: l.forma, valor: Number(l.valor) || 0 })), ...n.sai.map((l) => ({ data: l.data, tipo: 'Saída', cat: l.categoria, desc: l.descricao, forma: l.forma, valor: -(Number(l.valor) || 0) }))].sort((a, b) => (a.data || '').localeCompare(b.data || '')); txt = csv(movs, [['Data', (m) => dataBR(m.data)], ['Tipo', (m) => m.tipo], ['Categoria', (m) => m.cat], ['Descrição', (m) => m.desc], ['Forma', (m) => m.forma], ['Valor', (m) => m.valor]]); }
-  await baixar(nome + ' - Ateliê Thalita.csv', new Blob([txt], { type: 'text/csv;charset=utf-8' }));
+  await baixar(nome + ' - Estúdio Thalita.csv', new Blob([txt], { type: 'text/csv;charset=utf-8' }));
 }
 
 /* ---------- PDF ---------- */
@@ -678,14 +681,14 @@ async function cabecalho(p, titulo, sub) {
   const k = contato();
   p.setFillColor(...CAFE); p.rect(0, 0, 210, 38, 'F');
   try { p.addImage(await imagem('img/logo_pdf.png'), 'PNG', 14, 6, 26, 26); } catch (e) { }
-  p.setTextColor(251, 248, 243); p.setFont(F.d, 'normal'); p.setFontSize(19); p.text('Ateliê Thalita Gabriela Make Up', 46, 17);
+  p.setTextColor(251, 248, 243); p.setFont(F.d, 'normal'); p.setFontSize(19); p.text('Estúdio Thalita Gabriela Make Up', 46, 17);
   p.setFont(F.s, 'normal'); p.setFontSize(8.5); p.setTextColor(217, 191, 140);
   p.text(`${k.end}  ·  WhatsApp ${k.fone}  ·  @${k.ig}`, 46, 24);
   p.setTextColor(...CAFE); p.setFont(F.d, 'normal'); p.setFontSize(22); p.text(titulo, 14, 54);
   if (sub) { p.setFont(F.s, 'normal'); p.setFontSize(10); p.setTextColor(...TAUPE); p.text(sub, 196, 54, { align: 'right' }); }
   p.setDrawColor(...OURO); p.setLineWidth(0.6); p.line(14, 58, 196, 58);
 }
-function rodapePdf(p) { const h = 297, k = contato(); p.setFillColor(...BEGE); p.rect(0, h - 16, 210, 16, 'F'); p.setFont(F.s, 'normal'); p.setFontSize(8); p.setTextColor(...TAUPE); p.text('Ateliê Thalita Gabriela Make Up · Maquiagem e penteado em Sarzedo, MG' + (k.url ? ' · ' + k.url.replace(/^https?:\/\//, '') : ''), 105, h - 7, { align: 'center' }); }
+function rodapePdf(p) { const h = 297, k = contato(); p.setFillColor(...BEGE); p.rect(0, h - 16, 210, 16, 'F'); p.setFont(F.s, 'normal'); p.setFontSize(8); p.setTextColor(...TAUPE); p.text('Estúdio Thalita Gabriela Make Up · Maquiagem e penteado em Sarzedo, MG' + (k.url ? ' · ' + k.url.replace(/^https?:\/\//, '') : ''), 105, h - 7, { align: 'center' }); }
 async function pdfDoc(d) {
   const p = novoPdf(); if (!p) return;
   const c = cliente(d.clienteId), t = totalDoc(d), cfg = D.config;
@@ -787,7 +790,7 @@ function faixaTopo(p, titulo, pag) {
   const k = contato();
   p.setFillColor(...MARFIM); p.rect(0, 0, 210, 297, 'F');
   p.setFillColor(...CAFE); p.rect(0, 0, 210, 22, 'F');
-  p.setFont(F.d, 'normal'); p.setFontSize(13); p.setTextColor(...MARFIM); p.text('Ateliê Thalita Gabriela', 14, 13.5);
+  p.setFont(F.d, 'normal'); p.setFontSize(13); p.setTextColor(...MARFIM); p.text('Estúdio Thalita Gabriela', 14, 13.5);
   p.setFont(F.s, 'normal'); p.setFontSize(8); p.setTextColor(...OURO_C); p.text(titulo, 196, 13.5, { align: 'right' });
   p.setDrawColor(...OURO); p.setLineWidth(0.5); p.line(0, 22, 210, 22);
   p.setFont(F.s, 'normal'); p.setFontSize(7.5); p.setTextColor(...TAUPE); p.text(`@${k.ig}  ·  WhatsApp ${k.fone}  ·  Sarzedo, MG`, 14, 289); p.text(String(pag), 196, 289, { align: 'right' });
@@ -816,7 +819,7 @@ async function pdfCatalogo() {
   p.text('Nota ' + nota + ' no Google', 16, yc + 10); p.text(s.atendimento || 'Atendimento com hora marcada', 16, yc + 16); p.text('Centro de Sarzedo, MG', 16, yc + 22);
   p.setFontSize(9); p.setTextColor(...OURO_C); p.text('@' + k.ig, 16, 278); p.text('WhatsApp ' + k.fone, 16, 284);
   /* sobre */
-  p.addPage(); faixaTopo(p, 'SOBRE O ATELIÊ', 2);
+  p.addPage(); faixaTopo(p, 'SOBRE O ESTÚDIO', 2);
   p.setDrawColor(...OURO); p.setLineWidth(0.4); p.rect(20, 40, 78, 104); await foto(p, srcFoto(s.foto_sobre), 14, 34, 78, 104);
   p.setFont(F.s, 'normal'); p.setFontSize(9); p.setTextColor(...OURO_T); p.text('SOBRE', 108, 44, { charSpace: 0.6 });
   p.setFont(F.d, 'normal'); p.setFontSize(26); p.setTextColor(...CAFE); p.text('Prazer,', 108, 58);
@@ -884,7 +887,7 @@ async function pdfCatalogo() {
   p.setFont(F.s, 'normal'); p.setFontSize(9); p.setTextColor(214, 200, 179);
   p.text(p.splitTextToSize(D.config.condicoes || 'A data fica reservada após o pagamento do sinal.', 150), 105, 262, { align: 'center' });
   p.setTextColor(...OURO_C); p.text(`${k.end}  ·  @${k.ig}  ·  ${k.fone}`, 105, 282, { align: 'center' });
-  await baixar('Catálogo Ateliê Thalita Gabriela.pdf', p.output('blob'));
+  await baixar('Catálogo Estúdio Thalita Gabriela.pdf', p.output('blob'));
 }
 
 /* =====================================================================
@@ -935,7 +938,7 @@ function telaAgenda() {
   const evHTML = evs.map((e) => {
     const a = e.a, bloq = a.tipo === 'bloqueio', c = cliente(a.clienteId);
     const corpo = bloq ? `<b><svg class="ic"><use href="#i-cadeado"/></svg>${esc(a.titulo || 'Compromisso')}</b>${a.obs ? `<span>${esc(a.obs)}</span>` : ''}`
-      : `<b><svg class="ic"><use href="#i-clientes"/></svg>${esc(c.nome)}</b><span><svg class="ic"><use href="#i-pincel"/></svg>${esc(a.servico || '')}</span>${a.sinal ? `<span class="ev-s">Entrada ${brl(a.sinal)}</span>` : ''}${a.obs ? `<span class="ev-s">${esc(a.obs)}</span>` : ''}`;
+      : `<b><svg class="ic"><use href="#i-clientes"/></svg>${esc(c.nome)}</b><span><svg class="ic"><use href="#i-pincel"/></svg>${esc(a.servico || '')}</span>${profsDe(a).length > 1 || (profsDe(a).length === 1 && profsDe(a)[0] !== equipe()[0].nome) ? `<span class="ev-s">Com ${esc(juntaNomes(profsDe(a)))}</span>` : ''}${a.sinal ? `<span class="ev-s">Entrada ${brl(a.sinal)}</span>` : ''}${a.obs ? `<span class="ev-s">${esc(a.obs)}</span>` : ''}`;
     return `<button class="ev ${bloq ? 'bloq' : 'st-' + (a.status || 'pendente')}" style="top:${y(e.s) + 1}px;height:${Math.max(PX * 0.85, y(e.f) - y(e.s) - 3)}px;left:calc(${(e.lane / e.n) * 100}% + 3px);width:calc(${100 / e.n}% - 6px)" data-ver-ag="${esc(a.id)}"><span class="ev-h">${esc(a.hora)} - ${esc(fimDe(a))}${!bloq && a.status === 'pendente' ? '<em>À confirmar</em>' : ''}${!bloq && restante(a) > 0 && a.status === 'realizado' ? '<em class="dev">Devendo</em>' : ''}</span>${corpo}</button>`;
   }).join('');
   const agora = new Date(); const am = agora.getHours() * 60 + agora.getMinutes();
@@ -986,7 +989,8 @@ function verAg(a) {
     <div class="info-ag">
       ${linha('relogio', `${esc(a.hora || '--:--')} - ${esc(fimDe(a))}`, a.data ? esc(diaLongo(a.data)) + ' de ' + new Date(a.data + 'T12:00').getFullYear() : 'Sem data')}
       ${linha('clientes', esc(c.nome), esc(c.telefone || 'sem telefone'), `data-ficha="${esc(a.clienteId || '')}"`)}
-      ${linha('pincel', esc(a.servico || 'Serviço não informado'), esc(a.local || 'Ateliê'))}
+      ${linha('pincel', esc(a.servico || 'Serviço não informado'), esc(a.local || 'Estúdio'))}
+      ${profsDe(a).length ? linha('clientes', esc(juntaNomes(profsDe(a))), profsDe(a).length > 1 ? 'Profissionais no atendimento' : 'Profissional') : ''}
       ${linha('dinheiro', brl(a.valor), `Entrada ${brl(a.sinal)} · pago ${brl(pagoDe(a))}${r > 0 ? ' · falta ' + brl(r) : ''}${a.pagamento ? ' · ' + esc(a.pagamento) : ''}`)}
       ${a.obs ? linha('doc', esc(a.obs), '') : ''}
       <div class="info-l"><svg class="ic"><use href="#i-estrela"/></svg><div><span class="selo ${STATUS_AG[a.status] || ''}">${esc(a.status === 'pendente' ? 'à confirmar' : a.status || 'pendente')}</span></div></div>
@@ -1034,44 +1038,119 @@ function ligaClienteNova() {
   s.addEventListener('change', at); at();
 }
 const blocoClienteNova = `<div id="nc-box" class="form inteiro" hidden style="grid-column:1/-1;padding:12px;border:1.5px dashed var(--linha);border-radius:14px">${campo('f-nc-nome', 'Nome da cliente nova', '', 'text')}${campo('f-nc-tel', 'WhatsApp', '', 'tel')}${sel('f-nc-org', 'De onde veio', 'WhatsApp', ORIGENS.map((o) => [o, o]))}</div>`;
-function formAg(a, cliId, extra) {
+/* equipe (profissionais) */
+const equipe = () => (Array.isArray(D.config.equipe) && D.config.equipe.length ? D.config.equipe : [{ nome: 'Thalita', telefone: '' }]);
+const profsDe = (a) => (Array.isArray(a && a.profissionais) ? a.profissionais : []);
+const juntaNomes = (l) => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1];
+const durTxt = (m) => (m >= 60 ? Math.floor(m / 60) + ' h' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + (m % 60) + ' min' : '');
+function formEquipe(depois) {
+  let lst = equipe().map((p) => Object.assign({}, p));
+  const desenha = () => { document.getElementById('eq-l').innerHTML = lst.map((p, i) => `<div class="eq-l"><input data-eq-n="${i}" value="${esc(p.nome)}" placeholder="Nome" aria-label="Nome"><input data-eq-t="${i}" value="${esc(p.telefone || '')}" placeholder="WhatsApp" inputmode="tel" aria-label="WhatsApp"><button type="button" class="btn btn-leve btn-sm" data-eq-x="${i}" aria-label="Remover"><svg class="ic"><use href="#i-lixo"/></svg></button></div>`).join(''); };
+  abrir2('Equipe', `<p class="dica-txt">As profissionais que podem participar dos atendimentos. O WhatsApp serve para mandar a agenda do dia para cada uma.</p><div id="eq-l" class="eq-g"></div><button type="button" class="btn btn-leve btn-sm" id="eq-add" style="margin-top:10px"><svg class="ic"><use href="#i-mais"/></svg>Adicionar profissional</button>`,
+    `<button class="btn btn-linha" data-fechar2>Cancelar</button><button class="btn btn-ouro" id="eq-ok">Salvar equipe</button>`);
+  desenha();
+  const le = () => { modal2.querySelectorAll('[data-eq-n]').forEach((x) => { lst[+x.dataset.eqN].nome = x.value; }); modal2.querySelectorAll('[data-eq-t]').forEach((x) => { lst[+x.dataset.eqT].telefone = x.value; }); };
+  document.getElementById('eq-add').onclick = () => { le(); lst.push({ nome: '', telefone: '' }); desenha(); const n = modal2.querySelectorAll('[data-eq-n]'); n[n.length - 1].focus(); };
+  document.getElementById('eq-l').onclick = (e) => { const b = e.target.closest('[data-eq-x]'); if (b) { le(); lst.splice(+b.dataset.eqX, 1); desenha(); } };
+  document.getElementById('eq-ok').onclick = async () => { le(); lst = lst.map((p) => ({ nome: p.nome.trim(), telefone: p.telefone.trim() })).filter((p) => p.nome); if (!lst.length) { toast('Deixe pelo menos uma profissional'); return; } await salvarConfig('atelie', Object.assign({}, D.config, { equipe: lst })); fechar2(); toast('Equipe salva'); if (depois) depois(); };
+}
+
+/* formulário do agendamento, no estilo do Minha Agenda */
+function formAg(a, cliId) {
   const novo = !a || !a.id;
-  a = Object.assign({ data: diaSel, hora: '09:00', status: 'pendente', local: 'Ateliê', clienteId: cliId || '', pagamento: 'Pix', tipo: 'atendimento' }, a || {});
-  const escolhidos = new Set(String(a.servico || '').split(' + ').map((s) => s.trim()).filter(Boolean));
-  const conhecidos = new Set(D.servicos.map((s) => s.nome));
-  const outros = [...escolhidos].filter((s) => !conhecidos.has(s)).join(' + ');
-  let valorMexido = !!Number(a.valor); formAg.ignorar = false;
-  abrir(a.tipo === 'espera' ? 'Agendar quem está na espera' : novo ? 'Novo agendamento' : 'Editar agendamento', `<div class="form">${sel('f-cli', 'Cliente', a.clienteId, opcoesClientesNova(), 'inteiro')}${blocoClienteNova}
-    ${campo('f-data', 'Data', a.data, 'date')}${campo('f-hora', 'Início', a.hora, 'time')}${campo('f-fim', 'Fim', a.horaFim || fimDe(a), 'time')}
-    <div class="campo inteiro"><label>Serviços (pode marcar mais de um)</label><div class="serv-check">${servOrd().map((s) => `<label><input type="checkbox" data-sv="${esc(s.nome)}" data-preco="${Number(s.preco) || 0}" data-dur="${duracaoMin(s.duracao)}" ${escolhidos.has(s.nome) ? 'checked' : ''}><span>${esc(s.nome)}<small>${s.preco ? brl(s.preco) : 'sob consulta'} · ${esc(s.duracao || '1h')}</small></span></label>`).join('')}</div></div>
-    ${campo('f-outro', 'Outro serviço (opcional)', outros, 'text', 'inteiro')}
-    ${campo('f-valor', 'Valor total (R$)', a.valor ?? '', 'number')}${campo('f-sinal', 'Entrada/sinal (R$)', a.sinal ?? '', 'number')}${campo('f-pago', 'Já pago no total (R$)', a.pago ?? '', 'number')}
-    ${sel('f-pag', 'Forma de pagamento', a.pagamento || 'Pix', PAGAMENTOS.map((x) => [x, x]))}${sel('f-local', 'Local', a.local, [['Ateliê', 'Ateliê'], ['Domicílio', 'Domicílio'], ['Local do evento', 'Local do evento']])}
-    ${sel('f-st', 'Situação', a.status === 'espera' ? 'pendente' : a.status, [['pendente', 'À confirmar'], ['confirmado', 'Confirmado'], ['realizado', 'Realizado'], ['cancelado', 'Cancelado']], 'inteiro')}${area('f-obs', 'Observações', a.obs)}</div>`,
+  a = Object.assign({ data: diaSel, hora: '09:00', status: 'pendente', local: 'Estúdio', clienteId: cliId || '', pagamento: 'Pix', tipo: 'atendimento', profissionais: [equipe()[0].nome] }, a || {});
+  if (!novo && !Array.isArray(a.profissionais)) a.profissionais = [];
+  const doCatalogo = (n) => D.servicos.find((s) => s.nome === n);
+  let itens = String(a.servico || '').split(' + ').map((s) => s.trim()).filter(Boolean).map((n) => { const s = doCatalogo(n); return { nome: n, preco: s ? Number(s.preco) || 0 : 0, dur: s ? duracaoMin(s.duracao) : 60 }; });
+  let profs = new Set(profsDe(a));
+  let cli = a.clienteId || '';
+  let valorMexido = !novo && Number(a.valor) > 0 && Number(a.valor) !== itens.reduce((s, x) => s + x.preco, 0);
+  const dur0 = minutos(a.horaFim) != null && minutos(a.hora) != null ? minutos(a.horaFim) - minutos(a.hora) : (itens.reduce((s, x) => s + x.dur, 0) || 60);
+  let durMexida = !novo; formAg.ignorar = false;
+  let avisar = novo;
+  const opDur = [...new Set([...Array(32)].map((_, i) => (i + 1) * 15).concat(dur0 > 0 ? [dur0] : []))].sort((p, q) => p - q);
+  abrir(a.tipo === 'espera' ? 'Agendar quem está na espera' : novo ? 'Novo agendamento' : 'Editar agendamento', `
+    ${novo ? `<div class="ag-tipo" role="radiogroup"><button type="button" class="on" aria-checked="true" role="radio">Agendamento</button><button type="button" id="ag-virar" role="radio" aria-checked="false">Bloqueio</button></div>` : ''}
+    <div class="ag-faixa"><span id="ag-faixa"></span><button type="button" id="ag-sino" class="sino" aria-pressed="${avisar}" title="Mandar confirmação no WhatsApp ao salvar"><svg class="ic"><use href="#i-sino"/></svg></button></div>
+    <div class="form">
+      ${campo('f-data', 'Data', a.data, 'date')}${campo('f-hora', 'Horário', a.hora, 'time')}
+      <input type="hidden" id="f-cli" value=""><input type="hidden" id="f-fim" value="">
+      <div class="campo inteiro"><label for="cli-q">Cliente</label><div id="cli-box"></div></div>
+      ${blocoClienteNova}
+      <div class="campo inteiro"><label for="sv-q">Serviços</label>
+        <label class="busca busca-f"><input id="sv-q" placeholder="Buscar..." autocomplete="off"><svg class="ic"><use href="#i-busca"/></svg></label>
+        <div class="sug" id="sv-res" hidden></div>
+        <div id="sv-itens" class="sv-itens"></div>
+        <div class="sv-tot"><button type="button" class="lnk" id="sv-add"><svg class="ic"><use href="#i-mais"/></svg>Adicionar item</button><span>Total: <b id="sv-total"></b></span></div></div>
+      <div class="campo inteiro"><label for="f-dur">Duração (valor padrão baseado no serviço)</label><select id="f-dur">${opDur.map((m) => `<option value="${m}" ${m === dur0 ? 'selected' : ''}>${durTxt(m)}</option>`).join('')}</select></div>
+      <div class="campo inteiro"><label>Profissionais no atendimento</label><div class="prof-chips" id="prof"></div></div>
+      ${novo ? `<div class="campo inteiro"><label for="f-rep">Repetir agendamento</label><div class="rep"><select id="f-rep"><option value="">Não repetir</option><option value="7">Toda semana</option><option value="14">A cada 2 semanas</option><option value="m">Todo mês</option></select><select id="f-vezes" hidden aria-label="Quantas vezes">${[2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option value="${n}">${n} vezes</option>`).join('')}</select></div></div>` : ''}
+      <details class="mais inteiro" ${novo ? '' : 'open'}><summary>Mais campos (observação, valores, pagamento...)</summary><div class="form" style="margin-top:12px">
+        ${campo('f-valor', 'Valor total (R$)', a.valor ?? '', 'number')}${campo('f-sinal', 'Entrada/sinal (R$)', a.sinal ?? '', 'number')}${campo('f-pago', 'Já pago no total (R$)', a.pago ?? '', 'number')}
+        ${sel('f-pag', 'Forma de pagamento', a.pagamento || 'Pix', PAGAMENTOS.map((x) => [x, x]))}${sel('f-local', 'Local', a.local, [['Estúdio', 'Estúdio'], ['Domicílio', 'Domicílio'], ['Local do evento', 'Local do evento']])}
+        ${sel('f-st', 'Situação', a.status === 'espera' ? 'pendente' : a.status, [['pendente', 'À confirmar'], ['confirmado', 'Confirmado'], ['realizado', 'Realizado'], ['cancelado', 'Cancelado']])}${area('f-obs', 'Observações', a.obs)}</div></details>
+    </div>`,
     `${!novo ? '<button class="btn btn-perigo" id="del">Apagar</button>' : ''}<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok"><svg class="ic"><use href="#i-check"/></svg>Salvar</button>`);
-  ligaClienteNova();
-  const recalcula = () => {
-    const ch = [...modal.querySelectorAll('[data-sv]:checked')];
-    const dur = ch.reduce((s, x) => s + Number(x.dataset.dur), 0) || 60;
-    const ini = minutos(v('f-hora')); if (ini != null) document.getElementById('f-fim').value = hhmm(ini + dur);
-    if (!valorMexido) { const tot = ch.reduce((s, x) => s + Number(x.dataset.preco), 0); document.getElementById('f-valor').value = tot || ''; }
+  const $ = (id) => document.getElementById(id);
+  const faixa = () => { const ini = minutos(v('f-hora')); const d = Number(v('f-dur')) || 60; $('f-fim').value = ini != null ? hhmm(ini + d) : ''; $('ag-faixa').textContent = ini != null ? `${v('f-hora')} - ${$('f-fim').value}` : 'Sem horário'; };
+  const total = () => { const t = itens.reduce((s, x) => s + x.preco, 0); if (!valorMexido) $('f-valor').value = t || ''; $('sv-total').textContent = brl(Number(v('f-valor')) || 0); };
+  const desenhaItens = () => {
+    $('sv-itens').innerHTML = itens.map((x, i) => `<div class="sv-item"><div><b>${esc(x.nome)}</b><small>${x.preco ? brl(x.preco) : 'sob consulta'} · ${durTxt(x.dur)}</small></div><button type="button" data-sv-x="${i}" aria-label="Tirar ${esc(x.nome)}"><svg class="ic"><use href="#i-x"/></svg></button></div>`).join('');
+    if (!durMexida) { const d = itens.reduce((s, x) => s + x.dur, 0) || 60; const s = $('f-dur'); if (![...s.options].some((o) => +o.value === d)) s.add(new Option(durTxt(d), d)); s.value = d; }
+    total(); faixa();
   };
-  modal.querySelectorAll('[data-sv]').forEach((x) => x.addEventListener('change', recalcula));
-  document.getElementById('f-hora').addEventListener('change', recalcula);
-  document.getElementById('f-valor').addEventListener('input', () => { valorMexido = true; });
-  document.getElementById('ok').onclick = async () => {
+  const desenhaCli = () => {
+    $('f-cli').value = cli; $('nc-box').hidden = cli !== '__nova';
+    if (cli && cli !== '__nova') { const c = cliente(cli); $('cli-box').innerHTML = `<div class="cli-sel"><span class="av">${esc(inicial(c.nome))}</span><div><b>${esc(c.nome)}</b><small>${esc(c.telefone || 'sem WhatsApp')}</small></div><button type="button" class="btn btn-leve btn-sm" id="cli-trocar">Trocar</button></div>`; $('cli-trocar').onclick = () => { cli = ''; desenhaCli(); $('cli-q').focus(); }; return; }
+    $('cli-box').innerHTML = `<label class="busca busca-f"><input id="cli-q" placeholder="Buscar..." autocomplete="off" value=""><svg class="ic"><use href="#i-busca"/></svg></label><div class="sug" id="cli-res" hidden></div>`;
+    const q = $('cli-q'), res = $('cli-res');
+    const roda = () => { const t = normTxt(q.value), d = soDig(q.value); const l = D.clientes.filter((c) => !t || normTxt(c.nome).includes(t) || (d.length >= 3 && soDig(c.telefone).includes(d))).sort((p, r) => (p.nome || '').localeCompare(r.nome || '')).slice(0, 8);
+      res.innerHTML = l.map((c) => `<button type="button" data-cli-p="${esc(c.id)}"><span class="av">${esc(inicial(c.nome))}</span><span><b>${esc(c.nome)}</b><small>${esc(c.telefone || '')}</small></span></button>`).join('') + `<button type="button" data-cli-p="__nova" class="nova"><svg class="ic"><use href="#i-mais"/></svg><span><b>${q.value.trim() ? 'Cadastrar "' + esc(q.value.trim()) + '"' : 'Nova cliente'}</b></span></button>`; res.hidden = false; };
+    q.addEventListener('input', roda); q.addEventListener('focus', roda);
+    res.onclick = (e) => { const b = e.target.closest('[data-cli-p]'); if (!b) return; cli = b.dataset.cliP; const nome = q.value.trim(); desenhaCli(); if (cli === '__nova') { if (nome && !/^\d/.test(nome)) $('f-nc-nome').value = nome; else if (nome) $('f-nc-tel').value = nome; $('f-nc-nome').focus(); } };
+  };
+  const desenhaProf = () => { const eq = equipe().map((p) => p.nome); [...profs].forEach((n) => { if (!eq.includes(n)) eq.push(n); });
+    $('prof').innerHTML = eq.map((n) => `<button type="button" class="pilula" data-prof="${esc(n)}" aria-pressed="${profs.has(n)}">${profs.has(n) ? '✓ ' : ''}${esc(n)}</button>`).join('') + `<button type="button" class="pilula lnk-p" id="prof-add"><svg class="ic"><use href="#i-mais"/></svg>Adicionar profissional</button>`;
+    $('prof-add').onclick = () => formEquipe(desenhaProf); };
+  $('prof').onclick = (e) => { const b = e.target.closest('[data-prof]'); if (!b) return; const n = b.dataset.prof; if (profs.has(n)) profs.delete(n); else profs.add(n); desenhaProf(); };
+  // serviços
+  const svq = $('sv-q'), svr = $('sv-res');
+  const rodaSv = () => { const t = normTxt(svq.value); const l = servOrd().filter((s) => !t || normTxt(s.nome).includes(t));
+    svr.innerHTML = l.map((s) => `<button type="button" data-sv-p="${esc(s.nome)}"><span><b>${esc(s.nome)}</b><small>${s.preco ? brl(s.preco) : 'sob consulta'} · ${esc(s.duracao || '1h')}</small></span></button>`).join('') + (svq.value.trim() && !l.some((s) => normTxt(s.nome) === t) ? `<button type="button" data-sv-p="${esc(svq.value.trim())}" data-livre="1" class="nova"><svg class="ic"><use href="#i-mais"/></svg><span><b>Adicionar "${esc(svq.value.trim())}"</b></span></button>` : ''); svr.hidden = false; };
+  svq.addEventListener('input', rodaSv); svq.addEventListener('focus', rodaSv);
+  svr.onclick = (e) => { const b = e.target.closest('[data-sv-p]'); if (!b) return; const s = doCatalogo(b.dataset.svP); itens.push({ nome: b.dataset.svP, preco: s ? Number(s.preco) || 0 : 0, dur: s ? duracaoMin(s.duracao) : 60 }); svq.value = ''; svr.hidden = true; desenhaItens(); };
+  $('sv-itens').onclick = (e) => { const b = e.target.closest('[data-sv-x]'); if (b) { itens.splice(+b.dataset.svX, 1); desenhaItens(); } };
+  $('sv-add').onclick = () => { svq.focus(); rodaSv(); };
+  if (modal._agFecha) modal.removeEventListener('click', modal._agFecha);
+  modal._agFecha = (e) => { const sr = $('sv-res'); if (sr && !e.target.closest('#sv-q,#sv-res')) sr.hidden = true; const cr = $('cli-res'); if (cr && !e.target.closest('#cli-q,#cli-res')) cr.hidden = true; };
+  modal.addEventListener('click', modal._agFecha);
+  $('f-dur').addEventListener('change', () => { durMexida = true; faixa(); });
+  $('f-hora').addEventListener('change', faixa); $('f-hora').addEventListener('input', faixa);
+  $('f-valor').addEventListener('input', () => { valorMexido = true; total(); });
+  $('ag-sino').onclick = (e) => { avisar = !avisar; e.currentTarget.setAttribute('aria-pressed', avisar); toast(avisar ? 'Vai perguntar se manda a confirmação no WhatsApp' : 'Sem mensagem ao salvar'); };
+  const virar = $('ag-virar'); if (virar) virar.onclick = () => formBloqueio({ data: v('f-data') || a.data, hora: v('f-hora') || a.hora, horaFim: $('f-fim').value });
+  const rep = $('f-rep'); if (rep) rep.onchange = () => { $('f-vezes').hidden = !rep.value; };
+  desenhaCli(); desenhaProf(); desenhaItens();
+  $('ok').onclick = async () => {
+    if (!cli) { toast('Escolha a cliente'); $('cli-q') && $('cli-q').focus(); return; }
     const cid = await clienteDoForm(); if (cid === null) return; if (!cid) { toast('Escolha a cliente'); return; }
+    if (cli === '__nova') { cli = cid; }
     if (!v('f-data')) { toast('Escolha a data'); return; }
-    const servs = [...modal.querySelectorAll('[data-sv]:checked')].map((x) => x.dataset.sv); if (v('f-outro').trim()) servs.push(v('f-outro').trim());
-    const reg = { id: a.id, tipo: 'atendimento', clienteId: cid, data: v('f-data'), hora: v('f-hora'), horaFim: v('f-fim'), servico: servs.join(' + '), valor: Number(v('f-valor')) || 0, sinal: Number(v('f-sinal')) || 0, pago: v('f-pago') === '' ? null : Number(v('f-pago')), pagamento: v('f-pag'), local: v('f-local'), status: v('f-st'), obs: v('f-obs') };
-    const conflito = D.agenda.find((x) => x.id !== a.id && x.data === reg.data && x.tipo !== 'espera' && x.status !== 'cancelado' && minutos(x.hora) != null && minutos(x.hora) < minutos(reg.horaFim) && minutos(fimDe(x)) > minutos(reg.hora));
+    faixa();
+    const reg = { id: a.id, tipo: 'atendimento', clienteId: cid, data: v('f-data'), hora: v('f-hora'), horaFim: $('f-fim').value, servico: itens.map((x) => x.nome).join(' + '), profissionais: [...profs], valor: Number(v('f-valor')) || 0, sinal: Number(v('f-sinal')) || 0, pago: v('f-pago') === '' ? null : Number(v('f-pago')), pagamento: v('f-pag'), local: v('f-local'), status: v('f-st'), obs: v('f-obs') };
+    const conflito = D.agenda.find((x) => x.id !== a.id && x.data === reg.data && x.tipo !== 'espera' && x.status !== 'cancelado' && minutos(x.hora) != null && minutos(x.hora) < minutos(reg.horaFim) && minutos(fimDe(x)) > minutos(reg.hora) && (x.tipo === 'bloqueio' || !profsDe(x).length || !reg.profissionais.length || profsDe(x).some((n) => reg.profissionais.includes(n))));
     if (conflito && !formAg.ignorar) { formAg.ignorar = true; toast('Atenção: já tem ' + (conflito.tipo === 'bloqueio' ? 'um compromisso' : 'atendimento de ' + cliente(conflito.clienteId).nome) + ' nesse horário. Toque em Salvar de novo para manter.'); return; }
     formAg.ignorar = false;
-    const id = await salvar('agenda', reg); diaSel = reg.data; fechar(); toast('Agendamento salvo');
-    if (novo || a.tipo === 'espera') perguntaMsg(D.agenda.find((x) => x.id === id), 'Confirmação de agendamento');
+    const btn = $('ok'); btn.disabled = true;
+    try {
+      const id = await salvar('agenda', reg);
+      let n = 1;
+      if (rep && rep.value) { const vezes = Number(v('f-vezes')) || 2; for (let i = 1; i < vezes; i++) { let d; if (rep.value === 'm') { const x = new Date(reg.data + 'T12:00'); x.setMonth(x.getMonth() + i); d = isoLocal(x); } else d = maisDias(reg.data, Number(rep.value) * i); await salvar('agenda', Object.assign({}, reg, { id: undefined, data: d, pago: null, sinal: 0 })); n++; } }
+      diaSel = reg.data; fechar(); toast(n > 1 ? n + ' agendamentos salvos' : 'Agendamento salvo');
+      if (avisar) perguntaMsg(D.agenda.find((x) => x.id === id), 'Confirmação de agendamento');
+    } catch (e) { btn.disabled = false; }
   };
-  const del = document.getElementById('del'); if (del) del.onclick = () => confirmar('Apagar este agendamento?', () => apagar('agenda', a.id));
-  void extra;
+  const del = $('del'); if (del) del.onclick = () => confirmar('Apagar este agendamento?', () => apagar('agenda', a.id));
 }
 function perguntaMsg(a, titulo) {
   if (!a) return; const c = cliente(a.clienteId); if (!soDig(c.telefone)) return;
@@ -1081,8 +1160,9 @@ function perguntaMsg(a, titulo) {
 }
 function formBloqueio(b) {
   b = Object.assign({ data: diaSel, hora: '12:00', horaFim: '13:00', titulo: '', tipo: 'bloqueio', status: 'confirmado' }, b || {});
-  abrir(b.id ? 'Compromisso/bloqueio' : 'Novo compromisso/bloqueio', `<div class="form">${campo('b-tit', 'O que é (só você vê)', b.titulo, 'text', 'inteiro')}${campo('b-data', 'Data', b.data, 'date')}${campo('b-ini', 'Início', b.hora, 'time')}${campo('b-fim', 'Fim', b.horaFim, 'time')}${chave('b-todo', 'Dia inteiro (bloqueia o expediente)', false)}${area('b-obs', 'Observações', b.obs)}</div><p class="dica-txt" style="margin-top:12px">Compromissos e bloqueios ocupam a agenda e o robô do WhatsApp não oferece esse horário.</p>`,
+  abrir(b.id ? 'Compromisso/bloqueio' : 'Novo compromisso/bloqueio', `${b.id ? '' : '<div class="ag-tipo" role="radiogroup"><button type="button" id="bl-virar" role="radio" aria-checked="false">Agendamento</button><button type="button" class="on" role="radio" aria-checked="true">Bloqueio</button></div>'}<div class="form">${campo('b-tit', 'O que é (só você vê)', b.titulo, 'text', 'inteiro')}${campo('b-data', 'Data', b.data, 'date')}${campo('b-ini', 'Início', b.hora, 'time')}${campo('b-fim', 'Fim', b.horaFim, 'time')}${chave('b-todo', 'Dia inteiro (bloqueia o expediente)', false)}${area('b-obs', 'Observações', b.obs)}</div><p class="dica-txt" style="margin-top:12px">Compromissos e bloqueios ocupam a agenda e o robô do WhatsApp não oferece esse horário.</p>`,
     `${b.id ? '<button class="btn btn-perigo" id="del">Apagar</button>' : ''}<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-cafe" id="ok"><svg class="ic"><use href="#i-cadeado"/></svg>Salvar</button>`);
+  const blv = document.getElementById('bl-virar'); if (blv) blv.onclick = () => formAg({ data: v('b-data') || b.data, hora: v('b-ini') || b.hora });
   document.getElementById('b-todo').onchange = (e) => { const ex = expDia(v('b-data')) || ['08:00', '20:00']; if (e.target.checked) { document.getElementById('b-ini').value = ex[0]; document.getElementById('b-fim').value = ex[1]; } };
   document.getElementById('ok').onclick = async () => { if (!v('b-data')) { toast('Escolha a data'); return; } await salvar('agenda', { id: b.id, tipo: 'bloqueio', status: 'confirmado', titulo: v('b-tit') || 'Compromisso', data: v('b-data'), hora: v('b-ini'), horaFim: v('b-fim'), obs: v('b-obs'), valor: 0, sinal: 0 }); diaSel = v('b-data'); fechar(); toast('Horário bloqueado'); };
   const del = document.getElementById('del'); if (del) del.onclick = () => confirmar('Apagar este compromisso?', () => apagar('agenda', b.id));
@@ -1139,9 +1219,18 @@ function verLembretes(dia) {
   const lst = D.agenda.filter((a) => a.data === dia && ehAt(a) && a.status !== 'cancelado').sort((p, q) => (p.hora || '').localeCompare(q.hora || ''));
   const m = msgPorTitulo('lembrete');
   abrir('Lembretes de ' + diaLongo(dia), `<p class="dica-txt">Toque em Enviar em cada cliente: o WhatsApp abre com a mensagem "${esc(m ? m.titulo : 'Lembrete')}" pronta. Os já enviados ficam marcados.</p><div class="lista">${lst.map((a) => { const c = cliente(a.clienteId); const ok = enviadosHoje.has(a.id); return `<div class="item"><div class="hora">${esc(a.hora || '--')}</div><div><b>${esc(c.nome)}</b><p>${esc(a.servico || '')}${soDig(c.telefone) ? '' : ' · <span style="color:var(--verm)">sem WhatsApp</span>'}</p></div><button class="btn ${ok ? 'btn-leve' : 'btn-ouro'} btn-sm" data-lembrar="${esc(a.id)}" ${soDig(c.telefone) ? '' : 'disabled'}>${ok ? '✓ Enviado' : 'Enviar'}</button></div>`; }).join('') || vazio('agenda', 'Nenhum atendimento neste dia.')}</div>`,
-    `<button class="btn btn-linha" id="lb-amanha">Ver amanhã</button><button class="btn btn-cafe" data-fechar>Fechar</button>`);
+    `<button class="btn btn-leve" id="lb-equipe"><svg class="ic"><use href="#i-clientes"/></svg>Agenda para a equipe</button><button class="btn btn-linha" id="lb-amanha">Ver amanhã</button><button class="btn btn-cafe" data-fechar>Fechar</button>`);
+  document.getElementById('lb-equipe').onclick = () => agendaEquipe(dia, lst);
   document.getElementById('lb-amanha').onclick = () => verLembretes(maisDias(dia, 1));
   verLembretes.dia = dia;
+}
+function agendaEquipe(dia, lst) {
+  const eq = equipe();
+  const linhasDe = (nome) => lst.filter((a) => profsDe(a).includes(nome)).map((a) => `${a.hora || '--:--'}${a.horaFim ? '-' + a.horaFim : ''} · ${cliente(a.clienteId).nome} · ${a.servico || 'Atendimento'}${profsDe(a).length > 1 ? ' (com ' + juntaNomes(profsDe(a).filter((n) => n !== nome)) + ')' : ''}`);
+  abrir2('Agenda para a equipe', `<p class="dica-txt">Manda para cada profissional os atendimentos dela em ${esc(diaLongo(dia))}.</p><div class="lista">${eq.map((p) => { const l = linhasDe(p.nome); return `<div class="item"><div class="av">${esc(inicial(p.nome))}</div><div><b>${esc(p.nome)}</b><p>${l.length} atendimento${l.length === 1 ? '' : 's'}${soDig(p.telefone) ? '' : ' · sem WhatsApp'}</p></div><button class="btn btn-leve btn-sm" data-eq-env="${esc(p.nome)}" ${l.length && soDig(p.telefone) ? '' : 'disabled'}><svg class="ic"><use href="#i-whats"/></svg>Enviar</button></div>`; }).join('')}</div>`,
+    `<button class="btn btn-linha" id="eq-edit">Editar equipe</button><button class="btn btn-cafe" data-fechar2>Fechar</button>`);
+  document.getElementById('eq-edit').onclick = () => formEquipe(() => agendaEquipe(dia, lst));
+  modal2.querySelectorAll('[data-eq-env]').forEach((b) => { b.onclick = () => { const p = eq.find((x) => x.nome === b.dataset.eqEnv); abreLink(zap(p.telefone, `Oi, ${p.nome}! Sua agenda de ${diaLongo(dia)}:\n\n` + linhasDe(p.nome).join('\n') + '\n\nEstúdio Thalita Gabriela')); }; });
 }
 function formExpediente() {
   const e = expediente();
@@ -1170,7 +1259,7 @@ async function formCalendario(trocar) {
   abrir('Agenda no iPhone e no Google', `<p class="dica-txt">Tudo o que for marcado aqui aparece sozinho no Calendário do iPhone e no Google Agenda, com alerta 1 hora antes. Faça só uma vez em cada celular.</p>
     <div class="lista-op" style="margin-top:12px">
       <a class="btn-op" href="${esc(webcal)}"><svg class="ic"><use href="#i-agenda"/></svg><span><b>Adicionar no Calendário do iPhone</b><small>Abre o Calendário e pergunta se quer assinar. Toque em Assinar.</small></span></a>
-      <a class="btn-op" href="${esc(google)}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-agenda"/></svg><span><b>Adicionar no Google Agenda</b><small>Abre o Google Agenda já com a agenda do ateliê para adicionar.</small></span></a>
+      <a class="btn-op" href="${esc(google)}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-agenda"/></svg><span><b>Adicionar no Google Agenda</b><small>Abre o Google Agenda já com a agenda do estúdio para adicionar.</small></span></a>
       <button id="cal-copiar"><svg class="ic"><use href="#i-doc"/></svg><span><b>Copiar o link</b><small>Para colar à mão em outro aplicativo de agenda.</small></span></button>
     </div>
     <details class="como"><summary>iPhone: atualizar mais rápido</summary><ol><li>Ajustes → Apps → Calendário → Contas.</li><li>Toque em <b>Buscar</b> (Obter Novos Dados) e escolha <b>A cada 15 minutos</b>.</li></ol></details>
@@ -1185,16 +1274,16 @@ function googleEvento(a) {
   const c = cliente(a.clienteId), d = (a.data || '').replace(/-/g, ''), h = (x) => (x || '').replace(':', '') + '00';
   const datas = a.hora ? `${d}T${h(a.hora)}/${d}T${h(fimDe(a))}` : `${d}/${d}`;
   const det = [c.telefone ? 'WhatsApp: ' + c.telefone : '', 'Valor: ' + brl(a.valor) + (a.sinal ? ' · entrada ' + brl(a.sinal) : ''), a.obs || ''].filter(Boolean).join('\n');
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(c.nome + ' · ' + (a.servico || 'Atendimento')) + '&dates=' + datas + '&ctz=America/Sao_Paulo&details=' + encodeURIComponent(det) + '&location=' + encodeURIComponent(a.local && a.local !== 'Ateliê' ? a.local : contato().end);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(c.nome + ' · ' + (a.servico || 'Atendimento')) + '&dates=' + datas + '&ctz=America/Sao_Paulo&details=' + encodeURIComponent(det) + '&location=' + encodeURIComponent(a.local && a.local !== 'Estúdio' ? a.local : contato().end);
 }
 
 /* ---------- mensagens pré-definidas ---------- */
-const VARS = [['cliente', 'Primeiro nome'], ['nome_completo', 'Nome completo'], ['servico', 'Serviço'], ['data', 'Data'], ['hora', 'Hora'], ['data_horario', 'Data e hora'], ['valor', 'Valor'], ['sinal', 'Sinal'], ['restante', 'Falta pagar'], ['pix', 'Pix'], ['endereco', 'Endereço'], ['site', 'Site'], ['instagram', 'Instagram'], ['avaliar', 'Link de avaliação']];
+const VARS = [['cliente', 'Primeiro nome'], ['nome_completo', 'Nome completo'], ['servico', 'Serviço'], ['data', 'Data'], ['hora', 'Hora'], ['data_horario', 'Data e hora'], ['valor', 'Valor'], ['sinal', 'Sinal'], ['restante', 'Falta pagar'], ['pix', 'Pix'], ['endereco', 'Endereço'], ['site', 'Site'], ['instagram', 'Instagram'], ['avaliar', 'Link de avaliação'], ['profissionais', 'Profissionais']];
 const msgOrd = () => D.mensagens.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || (a.titulo || '').localeCompare(b.titulo || ''));
 const msgPorTitulo = (t) => { t = String(t).toLowerCase(); return msgOrd().find((m) => (m.titulo || '').toLowerCase() === t) || msgOrd().find((m) => (m.titulo || '').toLowerCase().includes(t)); };
 function preencher(txt, ctx) {
   ctx = ctx || {}; const c = ctx.cliente || {}, a = ctx.ag || {}, k = contato();
-  const mp = { cliente: (c.nome || '').split(' ')[0], nome_completo: c.nome || '', servico: a.servico || '', data: a.data ? dataBR(a.data) : '', hora: a.hora || '', data_horario: a.data ? `para ${diaLongo(a.data)}${a.hora ? ', às ' + a.hora : ''}` : '', valor: a.valor ? brl(a.valor) : '', sinal: a.sinal ? brl(a.sinal) : '', restante: brl(ctx.restante != null ? ctx.restante : restante(a)), pix: D.config.pix || '(chave Pix)', endereco: k.end, site: k.url, instagram: '@' + k.ig, avaliar: AVALIAR_URL };
+  const mp = { cliente: (c.nome || '').split(' ')[0], nome_completo: c.nome || '', servico: a.servico || '', data: a.data ? dataBR(a.data) : '', hora: a.hora || '', data_horario: a.data ? `para ${diaLongo(a.data)}${a.hora ? ', às ' + a.hora : ''}` : '', valor: a.valor ? brl(a.valor) : '', sinal: a.sinal ? brl(a.sinal) : '', restante: brl(ctx.restante != null ? ctx.restante : restante(a)), pix: D.config.pix || '(chave Pix)', endereco: k.end, site: k.url, instagram: '@' + k.ig, avaliar: AVALIAR_URL, profissionais: juntaNomes(profsDe(a).length ? profsDe(a) : [equipe()[0].nome]) };
   return String(txt || '').replace(/#\{(\w+)\}/g, (s, n) => (n in mp ? mp[n] : s));
 }
 function telaMensagens() {
@@ -1348,7 +1437,7 @@ function ajudaPicker() {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   abrir2('Liberar os contatos', ios ? `<p>O iPhone deixa o app abrir a lista de contatos, mas essa opção vem desligada. Faça uma vez só:</p>
-    <ol class="passos"><li>Abra <b>Ajustes</b> do iPhone.</li><li>Toque em <b>Apps</b> e depois em <b>Safari</b> (em iPhones mais antigos, <b>Safari</b> fica direto na lista).</li><li>Desça até o fim e toque em <b>Avançado</b>.</li><li>Toque em <b>Feature Flags</b> (Recursos).</li><li>Ligue <b>Contact Picker API</b>.</li><li>Feche o app do ateliê por completo e abra de novo.</li></ol>
+    <ol class="passos"><li>Abra <b>Ajustes</b> do iPhone.</li><li>Toque em <b>Apps</b> e depois em <b>Safari</b> (em iPhones mais antigos, <b>Safari</b> fica direto na lista).</li><li>Desça até o fim e toque em <b>Avançado</b>.</li><li>Toque em <b>Sinalizações em Destaque</b> (é a última opção da tela).</li><li>Procure <b>Contact Picker API</b> (a lista é em ordem alfabética, fica na letra C).</li><li>Ligue a chave dela.</li><li>Feche o app do estúdio por completo e abra de novo.</li></ol>
     ${standalone ? '<p class="dica-txt">Se mesmo assim o botão não abrir os contatos, abra o endereço do app pelo Safari (makeupthalita.pages.dev/app) e importe por lá: é só uma vez.</p>' : ''}
     <p class="dica-txt">Outra saída, que traz todos de uma vez: app Contatos → Listas → segure "Todos os Contatos" → Exportar → Salvar em Arquivos, e escolha o arquivo em "Arquivo de contatos (.vcf)".</p>`
     : `<p>Este navegador não abre a lista de contatos. No Android, use o <b>Google Chrome</b>. Ou exporte os contatos em arquivo (.vcf) e escolha em "Arquivo de contatos".</p>`, `<button class="btn btn-ouro" data-fechar2>Entendi</button>`);
@@ -1381,7 +1470,7 @@ function previaImport(itens, temAgenda, fonte) {
       criados.forEach((c) => { if (chaveTel(c.telefone)) idPorChave.set(chaveTel(c.telefone), c.id); idPorChave.set('n:' + normTxt(c.nome), c.id); });
       let nAg = 0;
       if (temAgenda) {
-        const ags = marc.filter((x) => x.ag && x.ag.data).map((x) => { const cid = idPorChave.get(chaveTel(x.telefone)) || idPorChave.get('n:' + normTxt(x.nome)); const st = x.ag.status || (x.ag.data < hojeISO() ? 'realizado' : 'confirmado'); return { tipo: 'atendimento', clienteId: cid, data: x.ag.data, hora: x.ag.hora || null, horaFim: x.ag.horaFim || (x.ag.hora ? hhmm(minutos(x.ag.hora) + 60) : null), servico: x.ag.servico, valor: x.ag.valor || 0, sinal: x.ag.sinal || 0, status: st, local: 'Ateliê', obs: 'Importado de ' + fonte }; });
+        const ags = marc.filter((x) => x.ag && x.ag.data).map((x) => { const cid = idPorChave.get(chaveTel(x.telefone)) || idPorChave.get('n:' + normTxt(x.nome)); const st = x.ag.status || (x.ag.data < hojeISO() ? 'realizado' : 'confirmado'); return { tipo: 'atendimento', clienteId: cid, data: x.ag.data, hora: x.ag.hora || null, horaFim: x.ag.horaFim || (x.ag.hora ? hhmm(minutos(x.ag.hora) + 60) : null), servico: x.ag.servico, valor: x.ag.valor || 0, sinal: x.ag.sinal || 0, status: st, local: 'Estúdio', obs: 'Importado de ' + fonte }; });
         nAg = (await salvarVarios('agenda', ags)).length;
       }
       fechar(); toast(`${criados.length} cliente(s)${temAgenda ? ' e ' + nAg + ' agendamento(s)' : ''} importado(s)`);
@@ -1472,6 +1561,7 @@ async function cliquesCRM(t, ds) {
   if (ds.lembrar) { const a = D.agenda.find((x) => x.id === ds.lembrar); const m = msgPorTitulo('lembrete'); compor({ cliente: cliente(a.clienteId), ag: a }, m ? m.texto : 'Oi, #{cliente}! Lembrete do seu horário #{data_horario}.', m); const o = modal2.querySelector('#cmp-zap'); if (o) { const f = o.onclick; o.onclick = () => { f(); enviadosHoje.add(a.id); verLembretes(verLembretes.dia); }; } return true; }
   if (ds.pdfAg !== undefined) { pdfAgenda(); return true; }
   if (ds.expediente !== undefined) { formExpediente(); return true; }
+  if (ds.equipe !== undefined) { formEquipe(); return true; }
   if (ds.sincCal !== undefined) { if (demo) { toast('No modo demonstração não há link de agenda'); return true; } formCalendario(); return true; }
   if (ds.novaMsg !== undefined) { formMensagem(); return true; }
   if (ds.edMsg) { formMensagem(D.mensagens.find((x) => x.id === ds.edMsg)); return true; }

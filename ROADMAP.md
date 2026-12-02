@@ -1,4 +1,4 @@
-# Próximos passos do app do Ateliê
+# Próximos passos do app do Estúdio
 
 ## Feito (dezembro de 2026)
 - Agenda no estilo do Minha Agenda: semana, linha do tempo do dia, compromissos e bloqueios, lista de espera, mês com ocupação, expediente, aniversariantes (14 dias), busca, lembretes do dia e PDF da semana.

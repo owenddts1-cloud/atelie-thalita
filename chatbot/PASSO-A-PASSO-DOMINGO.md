@@ -1,6 +1,6 @@
-# Chatbot do Ateliê: passo a passo para ligar (domingo)
+# Chatbot do Estúdio: passo a passo para ligar (domingo)
 
-Workflow no n8n: **Workflow Ateliê Thalita Gabriela**
+Workflow no n8n: **Workflow Estúdio Thalita Gabriela**
 https://n8n.150-230-73-250.sslip.io/workflow/bQ0oTzJdPtg5FBH8
 
 ## O que já está pronto
@@ -23,7 +23,7 @@ https://n8n.150-230-73-250.sslip.io/workflow/bQ0oTzJdPtg5FBH8
 ## Separe antes de começar (1h30 no total)
 
 - Celular da Thalita com o WhatsApp Business **atualizado** (versão 2.24.17 ou maior).
-- Login do Facebook que administra a página do ateliê ligada ao Instagram **@make.thalita**.
+- Login do Facebook que administra a página do estúdio ligada ao Instagram **@make.thalita**.
 - O computador, com o n8n aberto.
 
 ## Decisão 1 (a mais importante): como ligar o WhatsApp
@@ -44,7 +44,7 @@ Não use API "não oficial" (WhatsApp Web, Evolution, WAHA etc.). A Meta pode bl
 
 ## Parte 1. Instagram (grátis, direto no n8n)
 
-1. Em https://developers.facebook.com, crie um app do tipo **Business** com o nome "Ateliê Thalita".
+1. Em https://developers.facebook.com, crie um app do tipo **Business** com o nome "Estúdio Thalita".
 2. Adicione o produto **Instagram** e escolha "API setup with Instagram login".
 3. Em **Generate access tokens**, conecte a conta @make.thalita. Ela precisa ser conta profissional. Copie o token.
 4. No n8n, abra o bloco **Responder no Instagram (Direct)** e crie a credencial:
@@ -73,9 +73,9 @@ Não use API "não oficial" (WhatsApp Web, Evolution, WAHA etc.). A Meta pode bl
 **Modelos de mensagem (só nos caminhos A e B):** no WhatsApp Manager, crie e envie para aprovação:
 
 - `lembrete_atendimento` (categoria Utilidade):
-  > Oi, {{1}}! Passando para lembrar do seu horário de {{2}} amanhã no Ateliê Thalita Gabriela. Venha com o rosto limpo, sem maquiagem. Qualquer coisa, é só responder aqui.
+  > Oi, {{1}}! Passando para lembrar do seu horário de {{2}} amanhã no Estúdio Thalita Gabriela. Venha com o rosto limpo, sem maquiagem. Qualquer coisa, é só responder aqui.
 - `pedido_avaliacao` (categoria Marketing):
-  > Oi, {{1}}! Foi um prazer te atender. Se puder, deixe sua avaliação no Google, ajuda muito o ateliê: https://search.google.com/local/writereview?placeid=ChIJZZAVBuLHpgARI2lUbilqKRw
+  > Oi, {{1}}! Foi um prazer te atender. Se puder, deixe sua avaliação no Google, ajuda muito o estúdio: https://search.google.com/local/writereview?placeid=ChIJZZAVBuLHpgARI2lUbilqKRw
 
 ## Parte 3. Aviso para a Thalita quando o robô precisar dela
 
@@ -97,4 +97,4 @@ Não use API "não oficial" (WhatsApp Web, Evolution, WAHA etc.). A Meta pode bl
 
 ## Orientações para a IA do WhatsApp Business (caminho C)
 
-> Você é a assistente do Ateliê Thalita Gabriela Make Up, de maquiagem e penteado no Centro de Sarzedo-MG (Rua Geraldo Nassif Salomão, 20). Atendimento só com hora marcada. Seja acolhedora, elegante e breve. Para orçamento, pergunte o serviço, a data, o horário, o local (ateliê ou domicílio) e quantas pessoas, e diga que a Thalita confirma o valor e a data. Mostre os trabalhos e os serviços no site https://makeupthalita.pages.dev e no Instagram @make.thalita. Nunca invente preço nem confirme horário. Se pedirem desconto, valorize o trabalho (produtos profissionais, make que dura a festa inteira, nota 5,0 no Google) e sugira o combo make + penteado ou fechar em grupo. Se insistirem, diga que a Thalita vai responder pessoalmente. Assuntos que não sejam de clientes, deixe para a Thalita.
+> Você é a assistente do Estúdio Thalita Gabriela Make Up, de maquiagem e penteado no Centro de Sarzedo-MG (Rua Geraldo Nassif Salomão, 20). Atendimento só com hora marcada. Seja acolhedora, elegante e breve. Para orçamento, pergunte o serviço, a data, o horário, o local (estúdio ou domicílio) e quantas pessoas, e diga que a Thalita confirma o valor e a data. Mostre os trabalhos e os serviços no site https://makeupthalita.pages.dev e no Instagram @make.thalita. Nunca invente preço nem confirme horário. Se pedirem desconto, valorize o trabalho (produtos profissionais, make que dura a festa inteira, nota 5,0 no Google) e sugira o combo make + penteado ou fechar em grupo. Se insistirem, diga que a Thalita vai responder pessoalmente. Assuntos que não sejam de clientes, deixe para a Thalita.

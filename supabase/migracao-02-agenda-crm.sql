@@ -40,14 +40,14 @@ create trigger toca_mensagens before update on public.mensagens for each row exe
 
 insert into public.mensagens (titulo, texto, ordem)
 select * from (values
-('Confirmação de agendamento', E'Oi, #{cliente}! Tudo bem?\n\nConfirmado o seu horário de #{servico} #{data_horario}, no Ateliê Thalita Gabriela.\n\n📍 #{endereco}\n\nSerá um enorme prazer te atender! 💛', 1),
+('Confirmação de agendamento', E'Oi, #{cliente}! Tudo bem?\n\nConfirmado o seu horário de #{servico} #{data_horario}, no Estúdio Thalita Gabriela.\n\n📍 #{endereco}\n\nSerá um enorme prazer te atender! 💛', 1),
 ('Lembrete do dia anterior', E'Oi, #{cliente}! Passando para lembrar do seu horário amanhã: #{servico} #{data_horario}.\n\nVenha com o rosto limpo, sem maquiagem. Qualquer imprevisto, me avise por aqui. Até amanhã!', 2),
 ('Não atrasar!', E'✨ Aviso importante ✨\n\nAmanhã a agenda estará bem apertada, com horários em sequência. Por isso, peço com carinho que chegue no horário combinado (#{hora}), para o seu atendimento ficar perfeito sem atrasar as próximas clientes. Obrigada! 💛', 3),
-('Retorno após atendimento', E'#{cliente}, tudo bem com você? 🥰\n\nO motivo do meu contato é para ter um retorno seu: deu tudo certo com a make? Se puder, deixe sua avaliação no Google, ajuda muito o ateliê:\n#{avaliar}', 4),
+('Retorno após atendimento', E'#{cliente}, tudo bem com você? 🥰\n\nO motivo do meu contato é para ter um retorno seu: deu tudo certo com a make? Se puder, deixe sua avaliação no Google, ajuda muito o estúdio:\n#{avaliar}', 4),
 ('Sinal para reservar', E'Oi, #{cliente}! Para reservar o seu horário de #{servico} (#{data} às #{hora}), o sinal é de #{sinal}.\n\nPix: #{pix}\n\nAssim que receber, sua data fica garantida. 💛', 5),
 ('Cobrança gentil', E'Oi, #{cliente}! Tudo bem? Passando para lembrar do valor de #{restante} referente a #{servico}. Pix: #{pix}. Qualquer dúvida, estou à disposição!', 6),
 ('Feliz aniversário', E'Feliz aniversário, #{cliente}! 🎉 Que o seu novo ano seja lindo como você. Um beijo da Thalita!', 7),
-('Catálogo e site', E'Oi, #{cliente}! Aqui estão os serviços e os trabalhos do ateliê:\n\n#{site}\nInstagram: #{instagram}\n\nQualquer dúvida, é só me chamar!', 8)
+('Catálogo e site', E'Oi, #{cliente}! Aqui estão os serviços e os trabalhos do estúdio:\n\n#{site}\nInstagram: #{instagram}\n\nQualquer dúvida, é só me chamar!', 8)
 ) v(titulo, texto, ordem)
 where not exists (select 1 from public.mensagens);
 

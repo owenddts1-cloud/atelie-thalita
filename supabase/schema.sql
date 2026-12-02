@@ -275,18 +275,6 @@ where not exists (select 1 from public.fotos);
 
 insert into public.config (chave, valor) values ('site', '{"hero_olho": "Ateliê de maquiagem e penteado · Sarzedo, MG", "hero_titulo": "Maquiagem que dura *a festa inteira.*", "hero_texto": "Preparação de pele completa, produtos profissionais e atendimento com hora marcada, feito só para você.", "hero_selo": "Ateliê Make Up", "foto_hero": "img/thalita-arco.webp", "diferenciais": "Preparação de pele completa\nProdutos profissionais e importados\nHora marcada e pontualidade\nNoivas, madrinhas e festas\nNota 5,0 no Google", "serv_titulo": "Para cada ocasião, *a sua melhor versão*", "serv_texto": "Toda maquiagem inclui preparação de pele. Arraste para o lado, escolha o serviço e receba o orçamento no WhatsApp.", "mostrar_precos": false, "noiva_titulo": "O seu grande dia começa *no ateliê*", "foto_noiva": "img/noiva-veu.webp", "sobre_titulo": "Prazer, *Thalita Gabriela*", "sobre_texto": "Maquiadora e cabeleireira em Sarzedo, a Thalita atende no ateliê do Centro, sempre com hora marcada, para dar a cada cliente o tempo e a atenção que o momento pede.\n\nO foco é uma pele bonita e natural, que resolve olheiras e marcas sem pesar, e uma make que aguenta a festa do começo ao fim.", "foto_sobre": "img/thalita-familia.webp", "agendar_texto": "As datas de sábado e de casamento costumam fechar primeiro. Chame com antecedência e deixe o resto com a Thalita.", "atendimento": "Somente com hora marcada", "endereco": "Rua Geraldo Nassif Salomão, 20, Centro, Sarzedo, MG", "whatsapp": "5531996919309", "instagram": "make.thalita", "site_url": "https://makeupthalita.pages.dev", "cat_titulo": "Catálogo de serviços", "cat_frase": "maquiagem que dura a festa inteira", "foto_capa_catalogo": "img/thalita-arco.webp", "cat_sobre": "Maquiadora e cabeleireira em Sarzedo, a Thalita atende no ateliê do Centro, sempre com hora marcada, para dar a cada cliente o tempo e a atenção que o momento pede. O foco é uma pele bonita e natural, que resolve olheiras e marcas sem pesar, e uma make que aguenta a festa do começo ao fim.", "nota": "5,0"}'::jsonb), ('atelie', '{"pix": "", "validade": 7, "condicoes": "A data fica reservada após o pagamento do sinal. O restante é pago no dia do atendimento.", "meta_mes": 0}'::jsonb) on conflict (chave) do nothing;
 
--- =====================================================================
--- Para o chatbot (n8n): horários ocupados de um dia, sem nome de cliente
--- =====================================================================
-create or replace function public.agenda_do_dia(dia date)
-returns table(hora text, servico text)
-language sql stable security definer set search_path = public
-as $$
-  select a.hora, a.servico from public.agenda a
-  where a.data = dia and a.status <> 'cancelado'
-  order by a.hora;
-$$;
-revoke all on function public.agenda_do_dia(date) from public;
-grant execute on function public.agenda_do_dia(date) to anon, authenticated;
+-- (a função agenda_do_dia para o chatbot fica na migracao-02-agenda-crm.sql)
 
 select 'Pronto! Banco do Ateliê criado.' as resultado;

@@ -38,8 +38,9 @@ function toast(t) { const el = document.getElementById('toast'); el.textContent 
 const contato = () => { const s = D.site; return { zap: soDig(s.whatsapp) || '5531996919309', fone: foneBR(s.whatsapp || '5531996919309'), ig: String(s.instagram || 'make.thalita').replace(/^@/, ''), end: s.endereco || 'Rua Geraldo Nassif Salomão, 20, Centro, Sarzedo, MG', url: (s.site_url || CFG.site || '').replace(/\/$/, '') }; };
 
 /* ---------- dados ---------- */
-const TABELAS = ['clientes', 'servicos', 'agenda', 'documentos', 'lancamentos', 'fotos'];
-const D = { clientes: [], servicos: [], agenda: [], documentos: [], lancamentos: [], fotos: [], config: Object.assign({}, ATELIE_PADRAO), site: Object.assign({}, SITE_PADRAO) };
+const TABELAS = ['clientes', 'servicos', 'agenda', 'documentos', 'lancamentos', 'fotos', 'mensagens'];
+const D = { mensagens: [], clientes: [], servicos: [], agenda: [], documentos: [], lancamentos: [], fotos: [], config: Object.assign({}, ATELIE_PADRAO), site: Object.assign({}, SITE_PADRAO) };
+let v2 = true; const COLS_V2 = new Set(['hora_fim', 'tipo', 'titulo', 'pago', 'anamnese']);
 let sb = null, demo = false, usuario = null, carregando = false;
 const estadoEl = document.getElementById('estado');
 const snake = (k) => k.replace(/[A-Z]/g, (m) => '_' + m.toLowerCase());
@@ -52,6 +53,7 @@ function paraDB(o, manter) {
     if (o[k] === undefined) continue;
     const s = snake(k);
     if (!manter && (s === 'id' || s === 'criado_em' || s === 'atualizado_em')) continue;
+    if (!v2 && COLS_V2.has(s)) continue;
     let v = o[k];
     if ((DATAS.has(s) || UUIDS.has(s)) && !v) v = null;
     r[s] = v;
@@ -74,7 +76,7 @@ async function carregarTudo(silencioso) {
   if (!sb || carregando) return; carregando = true;
   if (!silencioso) estadoEl.textContent = 'Carregando…';
   try {
-    const r = await Promise.all(TABELAS.map(lerTudo));
+    const r = await Promise.all(TABELAS.map((t) => lerTudo(t).then((x) => { if (t === 'mensagens') v2 = true; return x; }).catch((e) => { if (t === 'mensagens') { v2 = false; return MSGS_PADRAO.map((m, i) => Object.assign({ id: 'pm' + i }, m)); } throw e; })));
     TABELAS.forEach((t, i) => { D[t] = r[i]; });
     const { data: cf, error } = await sb.from('config').select('*');
     if (error) throw error;
@@ -85,6 +87,7 @@ async function carregarTudo(silencioso) {
 }
 function guardaLocal(col, reg) { const l = D[col]; const i = l.findIndex((x) => x.id === reg.id); if (i >= 0) l[i] = reg; else l.push(reg); }
 async function salvar(col, obj) {
+  if (!v2 && !demo && (col === 'mensagens' || (col === 'agenda' && obj.tipo && obj.tipo !== 'atendimento'))) { toast('Falta aplicar a atualização do banco (migração 02) para salvar isso'); throw new Error('v2'); }
   if (demo) { const reg = Object.assign({}, obj, { id: obj.id || uid() }); guardaLocal(col, reg); render(); return reg.id; }
   const corpo = paraDB(obj);
   const q = obj.id ? sb.from(col).update(corpo).eq('id', obj.id) : sb.from(col).insert(corpo);
@@ -106,6 +109,16 @@ const totalDoc = (d) => { const sub = (d.itens || []).reduce((s, i) => s + (Numb
 const fotosOrd = () => D.fotos.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
 const servOrd = () => D.servicos.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || (a.nome || '').localeCompare(b.nome || ''));
 
+const MSGS_PADRAO = [
+  { titulo: 'Confirmação de agendamento', ordem: 1, texto: 'Oi, #{cliente}! Tudo certo com o seu horário de #{servico} #{data_horario}, no ateliê (#{endereco}).\n\nVenha com o rosto limpo, sem maquiagem. Qualquer imprevisto, me avise com antecedência. Até lá!' },
+  { titulo: 'Lembrete do dia anterior', ordem: 2, texto: 'Oi, #{cliente}! Passando para lembrar do seu horário amanhã: #{servico} #{data_horario}. Venha com o rosto limpo. Posso confirmar?' },
+  { titulo: 'Não atrasar!', ordem: 3, texto: '#{cliente}, para tudo sair perfeito, chegue no horário combinado (#{hora}). Atrasos podem diminuir o tempo do seu atendimento. Obrigada!' },
+  { titulo: 'Retorno após atendimento', ordem: 4, texto: 'Oi, #{cliente}! Amei te arrumar. Se puder, deixe sua avaliação no Google, ajuda muito o meu trabalho: #{avaliar}\n\nE marca @make.thalita nas fotos!' },
+  { titulo: 'Sinal para reservar', ordem: 5, texto: 'Para reservar o seu horário de #{servico} (#{data} às #{hora}), o sinal é de #{sinal}. Pix: #{pix}. Me mande o comprovante por aqui que eu já confirmo.' },
+  { titulo: 'Cobrança gentil', ordem: 6, texto: 'Oi, #{cliente}! Tudo bem? Ficou um valor em aberto de #{restante} do seu atendimento de #{servico}. Pix: #{pix}. Obrigada!' },
+  { titulo: 'Feliz aniversário', ordem: 7, texto: 'Feliz aniversário, #{cliente}! Que seu dia seja lindo. Um beijo da Thalita! Quando quiser se arrumar para comemorar, é só chamar.' },
+  { titulo: 'Catálogo e site', ordem: 8, texto: 'Oi, #{cliente}! Aqui estão os serviços e valores do ateliê: #{site}\nInstagram: #{instagram}' },
+];
 function exemplo() {
   const h = hojeISO(); const mais = (n) => { const d = new Date(h + 'T12:00'); d.setDate(d.getDate() + n); return isoLocal(d); };
   D.servicos = [
@@ -128,6 +141,11 @@ function exemplo() {
     { id: 'a5', clienteId: 'c1', data: mais(-33), hora: '10:00', servico: 'Penteado', valor: 130, sinal: 0, status: 'realizado', local: 'Ateliê', pagamento: 'Dinheiro' },
     { id: 'a6', clienteId: 'c2', data: mais(-65), hora: '10:00', servico: 'Maquiagem + penteado', valor: 280, sinal: 0, status: 'realizado', local: 'Ateliê', pagamento: 'Cartão de crédito' },
   ];
+  D.agenda.forEach((a) => { const s = D.servicos.find((x) => x.nome === a.servico); a.tipo = 'atendimento'; a.horaFim = hhmm(minutos(a.hora) + duracaoMin(s && s.duracao)); });
+  D.agenda.find((a) => a.id === 'a4').pago = 120;
+  D.agenda.push({ id: 'b1', tipo: 'bloqueio', titulo: 'Almoço', data: h, hora: '12:00', horaFim: '13:00', status: 'confirmado', valor: 0, sinal: 0 }, { id: 'e1', tipo: 'espera', clienteId: 'c4', servico: 'Noivas', data: mais(10), status: 'pendente', obs: 'Prefere manhã', valor: 0, sinal: 0 });
+  D.clientes[0].anamnese = { pele: 'Oleosa', alergias: 'Nenhuma', estilo: 'Natural', atualizada: h };
+  D.mensagens = MSGS_PADRAO.map((m, i) => Object.assign({ id: 'pm' + i }, m));
   D.documentos = [{ id: 'd1', tipo: 'orcamento', numero: 1, clienteId: 'c2', data: h, evento: mais(60), itens: [{ nome: 'Noivas', qtd: 1, preco: 950 }, { nome: 'Maquiagem + penteado', qtd: 3, preco: 250 }], desconto: 0, sinal: 300, status: 'enviado', obs: '' }];
   D.lancamentos = [{ id: 'l1', data: mais(-5), tipo: 'saida', categoria: 'Produtos e maquiagem', descricao: 'Base e pó', valor: 160, forma: 'Pix' }, { id: 'l2', data: mais(-20), tipo: 'saida', categoria: 'Aluguel e contas', descricao: 'Aluguel do ateliê', valor: 400, forma: 'Pix' }];
   D.fotos = ['noiva-lirios', 'penteado-perolas', 'noiva-veu-longo', 'penteado-cachos-flores', 'noiva-robe-buque', 'social-batom'].map((f, k) => ({ id: 'f' + k, url: 'img/' + f + '.webp', categoria: f.split('-')[0] === 'social' ? 'social' : f.split('-')[0], legenda: f.replace(/-/g, ' '), ordem: k + 1, noSite: true, noCatalogo: k < 4 }));
@@ -190,14 +208,14 @@ async function iniciar() {
 }
 
 /* ---------- navegação ---------- */
-const ABAS = [['hoje', 'Hoje', 'hoje'], ['agenda', 'Agenda', 'agenda'], ['clientes', 'Clientes', 'clientes'], ['documentos', 'Documentos', 'doc'], ['financeiro', 'Financeiro', 'grafico'], ['servicos', 'Serviços', 'pincel'], ['fotos', 'Fotos', 'foto'], ['catalogo', 'Catálogo', 'catalogo'], ['site', 'Site', 'site']];
+const ABAS = [['hoje', 'Hoje', 'hoje'], ['agenda', 'Agenda', 'agenda'], ['clientes', 'Clientes', 'clientes'], ['mensagens', 'Mensagens', 'megafone'], ['cobrancas', 'Cobranças', 'dinheiro'], ['documentos', 'Documentos', 'doc'], ['financeiro', 'Financeiro', 'grafico'], ['servicos', 'Serviços', 'pincel'], ['fotos', 'Fotos', 'foto'], ['catalogo', 'Catálogo', 'catalogo'], ['site', 'Site', 'site']];
 const BAIXO = ['hoje', 'agenda', 'clientes', 'financeiro'];
 let aba = (location.hash || '#hoje').slice(1); if (!ABAS.some((a) => a[0] === aba)) aba = 'hoje';
-let filtro = { busca: '', origem: 'todas', tipo: 'todos', foto: 'todas' }, diaSel = hojeISO(), mesVis = hojeISO().slice(0, 7), fichaId = null, selCatalogo = null;
+let filtro = { busca: '', cli: 'todas', msg: '', cob: '', origem: 'todas', tipo: 'todos', foto: 'todas' }, diaSel = hojeISO(), mesVis = hojeISO().slice(0, 7), fichaId = null, selCatalogo = null;
 let fin = { modo: 'mes', mes: hojeISO().slice(0, 7), ano: hojeISO().slice(0, 4) };
 function navHTML() {
   const b = ([k, n, ic]) => `<button data-aba="${k}" ${aba === k ? 'aria-current="page"' : ''}><svg class="ic"><use href="#i-${ic}"/></svg>${n}</button>`;
-  return ABAS.slice(0, 5).map(b).join('') + '<span class="sep">Divulgação</span>' + ABAS.slice(5).map(b).join('');
+  return ABAS.slice(0, 7).map(b).join('') + '<span class="sep">Divulgação</span>' + ABAS.slice(7).map(b).join('');
 }
 function navBaixo() {
   const fora = !BAIXO.includes(aba);
@@ -215,7 +233,7 @@ const bannerDemo = () => demo ? `<div class="demo"><svg class="ic"><use href="#i
 const vazio = (ic, t) => `<div class="vazio"><svg class="ic"><use href="#i-${ic}"/></svg>${t}</div>`;
 function linhaAg(a) {
   const c = cliente(a.clienteId);
-  return `<div class="item"><div class="hora">${esc(a.hora || '--:--')}<small>${esc(dataBR(a.data).slice(0, 5))}</small></div><div><b>${esc(c.nome)}</b><p>${esc(a.servico || '')} · ${esc(a.local || 'Ateliê')}${a.sinal ? ' · sinal ' + brl(a.sinal) : ''}</p></div><div style="display:flex;gap:6px;align-items:center"><span class="selo ${STATUS_AG[a.status] || ''}">${esc(a.status || 'pendente')}</span><button class="btn btn-leve btn-sm" data-ed-ag="${esc(a.id)}" aria-label="Editar atendimento"><svg class="ic"><use href="#i-editar"/></svg></button></div></div>`;
+  return `<div class="item"><div class="hora">${esc(a.hora || '--:--')}<small>${esc(dataBR(a.data).slice(0, 5))}</small></div><div><b>${esc(c.nome)}</b><p>${esc(a.servico || '')} · ${esc(a.local || 'Ateliê')}${a.sinal ? ' · sinal ' + brl(a.sinal) : ''}</p></div><div style="display:flex;gap:6px;align-items:center"><span class="selo ${STATUS_AG[a.status] || ''}">${esc(a.status === 'pendente' ? 'à confirmar' : a.status || 'pendente')}</span>${a.status === 'realizado' && restante(a) > 0 ? '<span class="selo verm">devendo</span>' : ''}<button class="btn btn-leve btn-sm" data-ver-ag="${esc(a.id)}" aria-label="Abrir atendimento"><svg class="ic"><use href="#i-dir"/></svg></button></div></div>`;
 }
 function barrasH(pares, fmt) {
   const max = Math.max(1, ...pares.map((x) => x[1]));
@@ -223,10 +241,10 @@ function barrasH(pares, fmt) {
 }
 function telaHoje() {
   const h = hojeISO(), mes = h.slice(0, 7);
-  const hoje = D.agenda.filter((a) => a.data === h && a.status !== 'cancelado').sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
-  const prox = D.agenda.filter((a) => a.data > h && a.status !== 'cancelado').sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)).slice(0, 5);
-  const fatMes = D.agenda.filter((a) => (a.data || '').startsWith(mes) && a.status !== 'cancelado').reduce((s, a) => s + (Number(a.valor) || 0), 0);
-  const sinais = D.agenda.filter((a) => (a.data || '').startsWith(mes) && a.status !== 'cancelado').reduce((s, a) => s + (Number(a.sinal) || 0), 0);
+  const hoje = ats().filter((a) => a.data === h && a.status !== 'cancelado').sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+  const prox = ats().filter((a) => a.data > h && a.status !== 'cancelado').sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)).slice(0, 5);
+  const fatMes = ats().filter((a) => (a.data || '').startsWith(mes) && a.status !== 'cancelado').reduce((s, a) => s + (Number(a.valor) || 0), 0);
+  const sinais = ats().filter((a) => (a.data || '').startsWith(mes) && a.status !== 'cancelado').reduce((s, a) => s + (Number(a.sinal) || 0), 0);
   const pend = D.documentos.filter((d) => d.tipo === 'orcamento' && (d.status === 'enviado' || d.status === 'rascunho'));
   const em30 = (md) => { if (!md) return false; const a = new Date(h.slice(0, 4) + '-' + md + 'T12:00'); let dif = (a - new Date(h + 'T12:00')) / 864e5; if (dif < 0) dif += 365; return dif <= 30; };
   const aniv = D.clientes.filter((c) => em30(c.aniversario));
@@ -244,40 +262,34 @@ function telaHoje() {
     <div class="cartao"><h2>Agenda de hoje <small>${hoje.length ? '' : 'livre'}</small></h2><div class="lista">${hoje.map(linhaAg).join('') || vazio('agenda', 'Nenhum atendimento hoje.')}</div>
       <h2 style="margin-top:18px">Próximos</h2><div class="lista">${prox.map(linhaAg).join('') || vazio('agenda', 'Nada marcado para os próximos dias.')}</div></div>
     <div class="grade">
+      ${(() => { const am = maisDias(h, 1); const n = ats().filter((a) => a.data === am && a.status !== 'cancelado').length; const dev = ats().filter((a) => a.status === 'realizado' && restante(a) > 0); return `<div class="cartao"><h2>Lembretes e cobranças</h2><div class="lista"><div class="item"><div class="av"><svg class="ic"><use href="#i-megafone"/></svg></div><div><b>Amanhã: ${n} atendimento${n === 1 ? '' : 's'}</b><p>Mande o lembrete pelo WhatsApp</p></div><button class="btn btn-leve btn-sm" data-lembretes-dia="${am}" ${n ? '' : 'disabled'}>Enviar</button></div><div class="item"><div class="av"><svg class="ic"><use href="#i-dinheiro"/></svg></div><div><b>Cobranças: ${brl(dev.reduce((s2, a) => s2 + restante(a), 0))}</b><p>${dev.length} atendimento${dev.length === 1 ? '' : 's'} com valor em aberto</p></div><button class="btn btn-leve btn-sm" data-aba="cobrancas">Ver</button></div></div></div>`; })()}
       <div class="cartao"><h2>Orçamentos para acompanhar</h2><div class="lista">${pend.slice(0, 5).map((x) => { const c = cliente(x.clienteId); return `<div class="item"><div class="av">${esc(inicial(c.nome))}</div><div><b>${esc(c.nome)}</b><p>Nº ${esc(x.numero)} · ${brl(totalDoc(x).tot)}</p></div><a class="btn btn-leve btn-sm" href="${esc(zap(c.telefone, 'Oi, ' + (c.nome || '').split(' ')[0] + '! Conseguiu ver o orçamento? Se quiser, já reservo a sua data.'))}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-whats"/></svg>Cobrar</a></div>`; }).join('') || vazio('doc', 'Nenhum orçamento em aberto.')}</div></div>
       <div class="cartao"><h2>De onde vêm as clientes</h2>${barrasH(org) || vazio('clientes', 'Cadastre clientes para ver a origem.')}</div>
-      <div class="cartao"><h2>Aniversários em 30 dias</h2><div class="lista">${aniv.map((c) => `<div class="item"><div class="av"><svg class="ic"><use href="#i-bolo"/></svg></div><div><b>${esc(c.nome)}</b><p>${esc(c.aniversario.split('-').reverse().join('/'))}</p></div><a class="btn btn-leve btn-sm" href="${esc(zap(c.telefone, 'Feliz aniversário, ' + (c.nome || '').split(' ')[0] + '! Um beijo da Thalita.'))}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-whats"/></svg>Parabéns</a></div>`).join('') || vazio('bolo', 'Nenhum aniversário nos próximos 30 dias.')}</div></div>
+      <div class="cartao"><h2>Aniversários em 30 dias</h2><div class="lista">${aniv.map((c) => `<div class="item"><div class="av"><svg class="ic"><use href="#i-bolo"/></svg></div><div><b>${esc(c.nome)}</b><p>${esc(c.aniversario.split('-').reverse().join('/'))}</p></div><button class="btn btn-leve btn-sm" data-parabens="${esc(c.id)}"><svg class="ic"><use href="#i-whats"/></svg>Parabéns</button></div>`).join('') || vazio('bolo', 'Nenhum aniversário nos próximos 30 dias.')}</div></div>
     </div>
   </div>`;
-}
-function telaAgenda() {
-  const [a, m] = mesVis.split('-').map(Number); const ini = new Date(a, m - 1, 1); const off = ini.getDay(); const nd = new Date(a, m, 0).getDate();
-  const comAg = new Set(D.agenda.filter((x) => x.status !== 'cancelado').map((x) => x.data));
-  let cel = dias.map((d) => `<span class="dsem">${d}</span>`).join('');
-  for (let i = 0; i < off; i++) cel += '<span></span>';
-  for (let d = 1; d <= nd; d++) { const iso = `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; cel += `<button data-dia="${iso}" class="${iso === hojeISO() ? 'hoje ' : ''}${iso === diaSel ? 'sel ' : ''}${comAg.has(iso) ? 'tem' : ''}" aria-label="${d} de ${meses[m - 1]}">${d}</button>`; }
-  const doDia = D.agenda.filter((x) => x.data === diaSel).sort((p, q) => (p.hora || '').localeCompare(q.hora || ''));
-  const dsel = new Date(diaSel + 'T12:00');
-  return bannerDemo() + topo('Agenda', 'Toque num dia para ver e marcar atendimentos', `<button class="btn btn-ouro" data-novo-ag><svg class="ic"><use href="#i-mais"/></svg>Novo atendimento</button>`) +
-  `<div class="grade g2"><div class="cartao"><h2>${diaSemana(diaSel)}, ${dsel.getDate()} de ${meses[dsel.getMonth()]} <small>${doDia.length} atendimento${doDia.length === 1 ? '' : 's'}</small></h2><div class="lista">${doDia.map(linhaAg).join('') || vazio('agenda', 'Dia livre.')}</div></div>
-  <div class="cartao"><h2><button class="btn btn-leve btn-sm" data-mes="-1" aria-label="Mês anterior"><svg class="ic"><use href="#i-esq"/></svg></button><span style="text-transform:capitalize">${meses[m - 1]} ${a}</span><button class="btn btn-leve btn-sm" data-mes="1" aria-label="Próximo mês"><svg class="ic"><use href="#i-dir"/></svg></button></h2><div class="cal">${cel}</div></div></div>`;
 }
 function telaClientes() {
   if (fichaId) return telaFicha();
   const q = filtro.busca.toLowerCase();
-  const lst = D.clientes.filter((c) => (filtro.origem === 'todas' || c.origem === filtro.origem) && (!q || (c.nome + ' ' + (c.telefone || '') + ' ' + (c.instagram || '')).toLowerCase().includes(q))).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-  return bannerDemo() + topo('Clientes', `${D.clientes.length} cadastradas`, `<button class="btn btn-ouro" data-nova-cli><svg class="ic"><use href="#i-mais"/></svg>Nova cliente</button>`) +
-  `<div class="ferr"><label class="busca"><svg class="ic"><use href="#i-busca"/></svg><input id="busca" placeholder="Buscar por nome, telefone ou Instagram" value="${esc(filtro.busca)}" aria-label="Buscar clientes"></label><div class="pilulas">${['todas', ...ORIGENS].map((o) => `<button class="pilula" data-origem="${o}" aria-pressed="${filtro.origem === o}">${o === 'todas' ? 'Todas' : o}</button>`).join('')}</div></div>
-  <div class="cartao" style="padding:6px 14px">${lst.length ? `<table class="tabela"><thead><tr><th>Cliente</th><th class="some">WhatsApp</th><th class="some">Origem</th><th class="num">Atendimentos</th></tr></thead><tbody>${lst.map((c) => `<tr class="clicavel" data-ficha="${esc(c.id)}"><td><div style="display:flex;gap:10px;align-items:center"><span class="av">${esc(inicial(c.nome))}</span><b>${esc(c.nome)}</b></div></td><td class="some">${esc(c.telefone || '')}</td><td class="some"><span class="selo">${esc(c.origem || '-')}</span></td><td class="num">${D.agenda.filter((a) => a.clienteId === c.id).length}</td></tr>`).join('')}</tbody></table>` : vazio('clientes', D.clientes.length ? 'Nenhuma cliente encontrada.' : 'Cadastre a primeira cliente.')}</div>`;
+  const ult = new Map(); ats().forEach((a) => { if (a.status === 'realizado' && (!ult.get(a.clienteId) || a.data > ult.get(a.clienteId))) ult.set(a.clienteId, a.data); });
+  const devem = new Set(ats().filter((a) => a.status === 'realizado' && restante(a) > 0).map((a) => a.clienteId));
+  const lim60 = maisDias(hojeISO(), -60), mesAt = hojeISO().slice(5, 7);
+  const passa = (c) => filtro.cli === 'todas' || (filtro.cli === 'sumidas' && ult.get(c.id) && ult.get(c.id) < lim60) || (filtro.cli === 'aniv' && (c.aniversario || '').slice(0, 2) === mesAt) || (filtro.cli === 'devendo' && devem.has(c.id));
+  const lst = D.clientes.filter((c) => passa(c) && (filtro.origem === 'todas' || c.origem === filtro.origem) && (!q || (c.nome + ' ' + (c.telefone || '') + ' ' + (c.instagram || '')).toLowerCase().includes(q))).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+  return bannerDemo() + topo('Clientes', `${D.clientes.length} cadastradas`, `<button class="btn btn-ouro" data-nova-cli><svg class="ic"><use href="#i-mais"/></svg>Nova cliente</button><button class="btn btn-cafe" data-importar><svg class="ic"><use href="#i-tel"/></svg>Importar contatos</button>`) +
+  `<div class="pilulas" style="margin-bottom:10px">${[['todas', 'Todas'], ['sumidas', 'Sumidas há 60+ dias'], ['aniv', 'Aniversário no mês'], ['devendo', 'Devendo']].map(([k, n]) => `<button class="pilula" data-cfiltro="${k}" aria-pressed="${filtro.cli === k}">${n}</button>`).join('')}</div>` +
+  `<div class="ferr"><label class="busca"><svg class="ic"><use href="#i-busca"/></svg><input id="busca" placeholder="Buscar por nome, telefone ou Instagram" value="${esc(filtro.busca)}" aria-label="Buscar clientes"></label><select id="f-origem" class="sel-origem" aria-label="Filtrar por origem">${['todas', ...ORIGENS].map((o) => `<option value="${o}" ${filtro.origem === o ? 'selected' : ''}>${o === 'todas' ? 'Todas as origens' : o}</option>`).join('')}</select></div>
+  <div class="cartao" style="padding:6px 14px">${lst.length ? `<table class="tabela"><thead><tr><th>Cliente</th><th class="some">WhatsApp</th><th class="some">Origem</th><th class="num">Atendimentos</th></tr></thead><tbody>${lst.map((c) => `<tr class="clicavel" data-ficha="${esc(c.id)}"><td><div style="display:flex;gap:10px;align-items:center"><span class="av">${esc(inicial(c.nome))}</span><b>${esc(c.nome)}</b></div></td><td class="some">${esc(c.telefone || '')}</td><td class="some"><span class="selo">${esc(c.origem || '-')}</span></td><td class="num">${ats().filter((a) => a.clienteId === c.id).length}</td></tr>`).join('')}</tbody></table>` : vazio('clientes', D.clientes.length ? 'Nenhuma cliente encontrada.' : 'Cadastre a primeira cliente.')}</div>`;
 }
 function telaFicha() {
   const c = D.clientes.find((x) => x.id === fichaId); if (!c) { fichaId = null; return telaClientes(); }
-  const ags = D.agenda.filter((a) => a.clienteId === c.id).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  const ags = ats().filter((a) => a.clienteId === c.id).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
   const docs = D.documentos.filter((d) => d.clienteId === c.id);
   const gasto = ags.filter((a) => a.status === 'realizado').reduce((s, a) => s + (Number(a.valor) || 0), 0);
-  return topo(`<button class="btn btn-leve btn-sm" data-voltar><svg class="ic"><use href="#i-esq"/></svg>Clientes</button>`, '', `<a class="btn btn-ouro" href="${esc(zap(c.telefone))}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-whats"/></svg>WhatsApp</a><button class="btn btn-cafe" data-novo-doc="orcamento" data-cli="${esc(c.id)}"><svg class="ic"><use href="#i-doc"/></svg>Orçamento</button><button class="btn btn-linha" data-ed-cli="${esc(c.id)}"><svg class="ic"><use href="#i-editar"/></svg>Editar</button>`) +
+  return topo(`<button class="btn btn-leve btn-sm" data-voltar><svg class="ic"><use href="#i-esq"/></svg>Clientes</button>`, '', `<button class="btn btn-ouro" data-msg-cli="${esc(c.id)}"><svg class="ic"><use href="#i-whats"/></svg>Mensagem</button><button class="btn btn-linha" data-anamnese="${esc(c.id)}"><svg class="ic"><use href="#i-lista"/></svg>Anamnese</button><button class="btn btn-cafe" data-novo-doc="orcamento" data-cli="${esc(c.id)}"><svg class="ic"><use href="#i-doc"/></svg>Orçamento</button><button class="btn btn-linha" data-ed-cli="${esc(c.id)}"><svg class="ic"><use href="#i-editar"/></svg>Editar</button>`) +
   `<div class="cartao" style="margin-bottom:16px"><div class="ficha-topo"><span class="av">${esc(inicial(c.nome))}</span><div><h1 style="font-family:var(--display);font-weight:400;font-size:30px">${esc(c.nome)}</h1><span class="selo">${esc(c.origem || 'Origem não informada')}</span></div></div>
-  <div class="dl"><div><small>WhatsApp</small><b>${esc(c.telefone || '-')}</b></div><div><small>Instagram</small><b>${esc(c.instagram || '-')}</b></div><div><small>Aniversário</small><b>${esc(c.aniversario ? c.aniversario.split('-').reverse().join('/') : '-')}</b></div><div><small>Já investiu</small><b>${brl(gasto)}</b></div>${c.obs ? `<div style="grid-column:1/-1"><small>Observações</small><b style="font-weight:500">${esc(c.obs)}</b></div>` : ''}</div></div>
+  <div class="dl"><div><small>WhatsApp</small><b>${esc(c.telefone || '-')}</b></div><div><small>Instagram</small><b>${esc(c.instagram || '-')}</b></div><div><small>Aniversário</small><b>${esc(c.aniversario ? c.aniversario.split('-').reverse().join('/') : '-')}</b></div><div><small>Já investiu</small><b>${brl(gasto)}</b></div>${(() => { const dv = ags.filter((a) => a.status === 'realizado').reduce((s2, a) => s2 + restante(a), 0); return dv ? `<div><small>Devendo</small><b style="color:var(--verm)">${brl(dv)}</b></div>` : ''; })()}${c.obs ? `<div style="grid-column:1/-1"><small>Observações</small><b style="font-weight:500">${esc(c.obs)}</b></div>` : ''}${c.anamnese && c.anamnese.atualizada ? `<div style="grid-column:1/-1"><small>Anamnese</small><b style="font-weight:500">${esc(ANAM.filter(([k]) => c.anamnese[k]).map(([k, r]) => r.split(' (')[0].replace('?', '') + ': ' + c.anamnese[k]).join(' · '))}</b></div>` : ''}</div></div>
   <div class="grade g2"><div class="cartao"><h2>Atendimentos <button class="btn btn-leve btn-sm" data-novo-ag data-cli="${esc(c.id)}"><svg class="ic"><use href="#i-mais"/></svg>Marcar</button></h2><div class="lista">${ags.map(linhaAg).join('') || vazio('agenda', 'Nenhum atendimento ainda.')}</div></div>
   <div class="cartao"><h2>Documentos</h2><div class="lista">${docs.map(linhaDoc).join('') || vazio('doc', 'Nenhum documento ainda.')}</div></div></div>`;
 }
@@ -297,7 +309,7 @@ function periodo() {
 }
 const noIntervalo = (dt, p) => dt && dt >= p.ini && dt <= p.fim;
 function numeros(p) {
-  const real = D.agenda.filter((a) => a.status === 'realizado' && noIntervalo(a.data, p));
+  const real = ats().filter((a) => a.status === 'realizado' && noIntervalo(a.data, p));
   const ent = D.lancamentos.filter((l) => l.tipo === 'entrada' && noIntervalo(l.data, p));
   const sai = D.lancamentos.filter((l) => l.tipo === 'saida' && noIntervalo(l.data, p));
   const recAt = real.reduce((s, a) => s + (Number(a.valor) || 0), 0);
@@ -337,10 +349,10 @@ function ligaDica() {
 }
 function telaFinanceiro() {
   const p = periodo(), n = numeros(p), h = hojeISO();
-  const futuros = D.agenda.filter((a) => a.data >= h && (a.status === 'confirmado' || a.status === 'pendente'));
+  const futuros = ats().filter((a) => a.data >= h && (a.status === 'confirmado' || a.status === 'pendente'));
   const aReceber = futuros.reduce((s, a) => s + Math.max(0, (Number(a.valor) || 0) - (Number(a.sinal) || 0)), 0);
   const sinaisF = futuros.reduce((s, a) => s + (Number(a.sinal) || 0), 0);
-  const semBaixa = D.agenda.filter((a) => a.data < h && (a.status === 'confirmado' || a.status === 'pendente'));
+  const semBaixa = ats().filter((a) => a.data < h && (a.status === 'confirmado' || a.status === 'pendente'));
   let comp = null;
   if (fin.modo === 'mes') { const [a, m] = fin.mes.split('-').map(Number); const d = new Date(a, m - 2, 1); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); comp = numeros({ ini: k + '-01', fim: k + '-31' }); }
   const varr = (atual, ant) => { if (!comp || !ant) return ''; const pc = Math.round(((atual - ant) / ant) * 100); return `<span class="var ${pc >= 0 ? 'sobe' : 'desce'}">${pc >= 0 ? '▲' : '▼'} ${Math.abs(pc)}% vs mês anterior</span>`; };
@@ -372,7 +384,7 @@ function telaFinanceiro() {
   <div class="grade g2">
     <div class="cartao"><h2>Movimentações <small>${movs.length}</small></h2><div class="lista">${movs.map((m) => `<div class="mov"><span class="sinal ${m.t}">${m.t === 'e' ? '+' : '−'}</span><div><b>${esc(m.nome)}</b><p>${esc(dataBR(m.data))} · ${esc(m.sub)}</p></div><strong style="color:${m.t === 'e' ? 'var(--verde)' : 'var(--verm)'}">${m.t === 'e' ? '' : '− '}${brl(m.valor)}</strong><button class="btn btn-leve btn-sm" ${m.lc ? `data-ed-lanc="${esc(m.lc)}"` : `data-ed-ag="${esc(m.ag)}"`} aria-label="Editar"><svg class="ic"><use href="#i-editar"/></svg></button></div>`).join('') || vazio('dinheiro', 'Nada lançado neste período.')}</div></div>
     <div class="cartao"><h2>Despesas por categoria</h2>${barrasH(porCat, brl) || vazio('lixo', 'Nenhuma saída no período.')}</div>
-  </div>`;
+  </div>` + blocoFluxo() + blocoClientesRel();
 }
 function formLanc(l) {
   l = l || { tipo: 'saida', data: hojeISO(), forma: 'Pix' };
@@ -383,7 +395,7 @@ function formLanc(l) {
   const del = document.getElementById('del'); if (del) del.onclick = () => confirmar('Apagar este lançamento?', () => apagar('lancamentos', l.id));
 }
 function formBaixa() {
-  const h = hojeISO(); const lst = D.agenda.filter((a) => a.data < h && (a.status === 'confirmado' || a.status === 'pendente')).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+  const h = hojeISO(); const lst = ats().filter((a) => a.data < h && (a.status === 'confirmado' || a.status === 'pendente')).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
   abrir('Dar baixa nos atendimentos', `<p class="dica-txt">Marque os que aconteceram. Os que não aconteceram, deixe sem marcar e cancele depois pela agenda.</p><div class="lista">${lst.map((a) => `<label class="item" style="cursor:pointer"><input type="checkbox" data-bx="${esc(a.id)}" checked style="width:22px;height:22px;accent-color:#2b211b"><div><b>${esc(cliente(a.clienteId).nome)}</b><p>${esc(dataBR(a.data))} · ${esc(a.servico || '')} · ${brl(a.valor)}</p></div></label>`).join('')}</div>`, `<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok"><svg class="ic"><use href="#i-check"/></svg>Marcar como realizados</button>`);
   document.getElementById('ok').onclick = async () => { const ids = [...modal.querySelectorAll('[data-bx]:checked')].map((x) => x.dataset.bx); for (const id of ids) { const a = D.agenda.find((x) => x.id === id); await salvar('agenda', Object.assign({}, a, { status: 'realizado' })); } fechar(); toast(ids.length + ' atendimento(s) com baixa'); };
 }
@@ -550,18 +562,6 @@ function formCliente(c) {
   const del = document.getElementById('del'); if (del) del.onclick = () => confirmar('Apagar ' + esc(c.nome) + '? Os atendimentos e documentos dela continuam salvos.', async () => { await apagar('clientes', c.id); fichaId = null; });
 }
 function opcoesClientes() { return [['', 'Escolha a cliente'], ...D.clientes.slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((c) => [c.id, c.nome])]; }
-function formAg(a, cliId) {
-  a = a || { data: diaSel, hora: '09:00', status: 'pendente', local: 'Ateliê', clienteId: cliId || '', pagamento: 'Pix' };
-  const servs = [['', 'Escolha'], ...servOrd().map((s) => [s.nome, s.nome + (s.preco ? ' · ' + brl(s.preco) : '')])];
-  if (a.servico && !servs.some((x) => x[0] === a.servico)) servs.push([a.servico, a.servico]);
-  abrir(a.id ? 'Editar atendimento' : 'Novo atendimento', `<div class="form">${sel('f-cli', 'Cliente', a.clienteId, opcoesClientes(), 'inteiro')}${campo('f-data', 'Data', a.data, 'date')}${campo('f-hora', 'Hora', a.hora, 'time')}${sel('f-serv', 'Serviço', a.servico, servs, 'inteiro')}${campo('f-valor', 'Valor (R$)', a.valor ?? '', 'number')}${campo('f-sinal', 'Sinal pago (R$)', a.sinal ?? '', 'number')}${sel('f-pag', 'Forma de pagamento', a.pagamento || 'Pix', PAGAMENTOS.map((x) => [x, x]))}${sel('f-local', 'Local', a.local, [['Ateliê', 'Ateliê'], ['Domicílio', 'Domicílio'], ['Local do evento', 'Local do evento']])}${sel('f-st', 'Situação', a.status, Object.keys(STATUS_AG).map((k) => [k, k]), 'inteiro')}${area('f-obs', 'Observações', a.obs)}</div><p class="dica-txt" style="margin-top:14px">Quando o atendimento acontecer, mude a situação para "realizado": aí ele entra no financeiro.</p>`,
-    `${a.id ? '<button class="btn btn-perigo" id="del">Apagar</button>' : ''}${a.id ? '<button class="btn btn-leve" id="lembrar"><svg class="ic"><use href="#i-whats"/></svg>Lembrete</button><button class="btn btn-leve" id="recibo"><svg class="ic"><use href="#i-doc"/></svg>Comprovante</button>' : ''}<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok"><svg class="ic"><use href="#i-check"/></svg>Salvar</button>`);
-  const fs = document.getElementById('f-serv'); fs.onchange = () => { const s = D.servicos.find((x) => x.nome === fs.value); if (s && s.preco && !v('f-valor')) document.getElementById('f-valor').value = s.preco; };
-  document.getElementById('ok').onclick = async () => { if (!v('f-cli')) { toast('Escolha a cliente'); return; } if (!v('f-data')) { toast('Escolha a data'); return; } await salvar('agenda', { id: a.id, clienteId: v('f-cli'), data: v('f-data'), hora: v('f-hora'), servico: v('f-serv'), valor: Number(v('f-valor')) || 0, sinal: Number(v('f-sinal')) || 0, pagamento: v('f-pag'), local: v('f-local'), status: v('f-st'), obs: v('f-obs') }); diaSel = v('f-data'); fechar(); toast('Atendimento salvo'); };
-  const del = document.getElementById('del'); if (del) del.onclick = () => confirmar('Apagar este atendimento?', () => apagar('agenda', a.id));
-  const lb = document.getElementById('lembrar'); if (lb) lb.onclick = () => { const c = cliente(a.clienteId); abreLink(zap(c.telefone, `Oi, ${(c.nome || '').split(' ')[0]}! Passando para lembrar do seu horário no ateliê: ${dataBR(a.data)} às ${a.hora}. Venha com o rosto limpo, sem maquiagem. Até lá!`)); };
-  const rc = document.getElementById('recibo'); if (rc) rc.onclick = () => { fechar(); formDoc({ tipo: 'comprovante', clienteId: a.clienteId, data: hojeISO(), evento: a.data, itens: [{ nome: a.servico, qtd: 1, preco: a.valor }], desconto: 0, sinal: a.sinal, status: 'pago', pagamento: a.pagamento, obs: '' }); };
-}
 function abreLink(url) { const l = document.createElement('a'); l.href = url; l.target = '_blank'; l.rel = 'noopener'; document.body.append(l); l.click(); l.remove(); }
 function proximoNumero(tipo) { return D.documentos.filter((d) => d.tipo === tipo).reduce((m, d) => Math.max(m, Number(d.numero) || 0), 0) + 1; }
 function formDoc(d, cliId) {
@@ -616,11 +616,12 @@ function telaConta() {
   abrir('Conta e backup', `<div class="grade">
     <div class="cartao"><h2>Conta</h2><p style="font-size:14px;color:var(--taupe)">${demo ? 'Modo demonstração' : 'Entrou como <b>' + esc(usuario && usuario.email) + '</b>'}</p>${demo ? '' : `<div class="acoes" style="margin-top:12px"><button class="btn btn-leve btn-sm" id="c-senha">Trocar senha</button><button class="btn btn-linha btn-sm" id="c-sair"><svg class="ic"><use href="#i-sair"/></svg>Sair</button></div>`}</div>
     <div class="cartao"><h2>Planilhas <small>abrem no Excel e no Google Planilhas</small></h2><div class="acoes"><button class="btn btn-leve btn-sm" data-csv="clientes">Clientes</button><button class="btn btn-leve btn-sm" data-csv="agenda">Atendimentos</button><button class="btn btn-leve btn-sm" data-csv="documentos">Documentos</button><button class="btn btn-leve btn-sm" data-csv="financeiro">Financeiro</button></div></div>
+    <div class="cartao"><h2>Espaço usado <small>plano grátis do Supabase</small></h2><div id="uso"><p class="dica-txt">Medindo…</p></div></div>
     <div class="cartao"><h2>Cópia de segurança</h2><p class="dica-txt">Baixe uma cópia completa de tudo (clientes, agenda, documentos, financeiro, serviços, fotos e textos do site). Guarde no Google Drive uma vez por mês.</p><div class="acoes"><button class="btn btn-ouro btn-sm" id="c-backup"><svg class="ic"><use href="#i-baixar"/></svg>Baixar cópia completa</button><label class="btn btn-linha btn-sm enviar-ft">Restaurar uma cópia<input type="file" accept="application/json,.json" id="c-restaura"></label></div></div>
   </div>`);
   const s = document.getElementById('c-sair'); if (s) s.onclick = async () => { fechar(); await sb.auth.signOut(); };
   const ts = document.getElementById('c-senha'); if (ts) ts.onclick = () => { fechar(); telaNovaSenha(); };
-  document.getElementById('c-backup').onclick = baixarBackup;
+  document.getElementById('c-backup').onclick = baixarBackup; mostraUso(document.getElementById('uso'));
   document.getElementById('c-restaura').onchange = (e) => { const f = e.target.files[0]; if (f) restaurar(f); };
 }
 async function baixarBackup() {
@@ -649,8 +650,8 @@ function csv(linhas, cols) {
 }
 async function baixarCsv(qual) {
   let txt, nome;
-  if (qual === 'clientes') { nome = 'Clientes'; txt = csv(D.clientes, [['Nome', (c) => c.nome], ['WhatsApp', (c) => c.telefone], ['Instagram', (c) => c.instagram], ['Origem', (c) => c.origem], ['Aniversário', (c) => (c.aniversario || '').split('-').reverse().join('/')], ['Atendimentos', (c) => D.agenda.filter((a) => a.clienteId === c.id).length], ['Total gasto', (c) => D.agenda.filter((a) => a.clienteId === c.id && a.status === 'realizado').reduce((s, a) => s + (Number(a.valor) || 0), 0)], ['Observações', (c) => c.obs]]); }
-  else if (qual === 'agenda') { nome = 'Atendimentos'; txt = csv(D.agenda.slice().sort((a, b) => (a.data || '').localeCompare(b.data || '')), [['Data', (a) => dataBR(a.data)], ['Hora', (a) => a.hora], ['Cliente', (a) => cliente(a.clienteId).nome], ['Serviço', (a) => a.servico], ['Valor', (a) => Number(a.valor) || 0], ['Sinal', (a) => Number(a.sinal) || 0], ['Pagamento', (a) => a.pagamento], ['Local', (a) => a.local], ['Situação', (a) => a.status]]); }
+  if (qual === 'clientes') { nome = 'Clientes'; txt = csv(D.clientes, [['Nome', (c) => c.nome], ['WhatsApp', (c) => c.telefone], ['Instagram', (c) => c.instagram], ['Origem', (c) => c.origem], ['Aniversário', (c) => (c.aniversario || '').split('-').reverse().join('/')], ['Atendimentos', (c) => ats().filter((a) => a.clienteId === c.id).length], ['Total gasto', (c) => ats().filter((a) => a.clienteId === c.id && a.status === 'realizado').reduce((s, a) => s + (Number(a.valor) || 0), 0)], ['Observações', (c) => c.obs]]); }
+  else if (qual === 'agenda') { nome = 'Atendimentos'; txt = csv(ats().sort((a, b) => (a.data || '').localeCompare(b.data || '')), [['Data', (a) => dataBR(a.data)], ['Hora', (a) => a.hora], ['Fim', (a) => a.horaFim || ''], ['Cliente', (a) => cliente(a.clienteId).nome], ['Serviço', (a) => a.servico], ['Valor', (a) => Number(a.valor) || 0], ['Sinal', (a) => Number(a.sinal) || 0], ['Pago', (a) => pagoDe(a)], ['Falta', (a) => restante(a)], ['Pagamento', (a) => a.pagamento], ['Local', (a) => a.local], ['Situação', (a) => a.status]]); }
   else if (qual === 'documentos') { nome = 'Documentos'; txt = csv(D.documentos.slice().sort((a, b) => (a.data || '').localeCompare(b.data || '')), [['Tipo', (d) => TIPOS[d.tipo]], ['Número', (d) => d.numero], ['Data', (d) => dataBR(d.data)], ['Cliente', (d) => cliente(d.clienteId).nome], ['Evento', (d) => dataBR(d.evento)], ['Serviços', (d) => (d.itens || []).map((i) => i.qtd + 'x ' + i.nome).join(', ')], ['Desconto', (d) => Number(d.desconto) || 0], ['Sinal', (d) => Number(d.sinal) || 0], ['Total', (d) => totalDoc(d).tot], ['Situação', (d) => d.status], ['Pagamento', (d) => d.pagamento]]); }
   else { const p = periodo(), n = numeros(p); nome = 'Financeiro ' + p.nome; const movs = [...n.real.map((a) => ({ data: a.data, tipo: 'Entrada', cat: 'Atendimento', desc: (a.servico || '') + ' - ' + cliente(a.clienteId).nome, forma: a.pagamento, valor: Number(a.valor) || 0 })), ...n.ent.map((l) => ({ data: l.data, tipo: 'Entrada', cat: l.categoria, desc: l.descricao, forma: l.forma, valor: Number(l.valor) || 0 })), ...n.sai.map((l) => ({ data: l.data, tipo: 'Saída', cat: l.categoria, desc: l.descricao, forma: l.forma, valor: -(Number(l.valor) || 0) }))].sort((a, b) => (a.data || '').localeCompare(b.data || '')); txt = csv(movs, [['Data', (m) => dataBR(m.data)], ['Tipo', (m) => m.tipo], ['Categoria', (m) => m.cat], ['Descrição', (m) => m.desc], ['Forma', (m) => m.forma], ['Valor', (m) => m.valor]]); }
   await baixar(nome + ' - Ateliê Thalita.csv', new Blob([txt], { type: 'text/csv;charset=utf-8' }));
@@ -885,20 +886,578 @@ async function pdfCatalogo() {
   await baixar('Catálogo Ateliê Thalita Gabriela.pdf', p.output('blob'));
 }
 
+/* =====================================================================
+   AGENDA COMPLETA, MENSAGENS, COBRANÇAS, IMPORTAÇÃO E ANAMNESE
+   ===================================================================== */
+const ehAt = (a) => (a.tipo || 'atendimento') === 'atendimento';
+const ats = () => D.agenda.filter(ehAt);
+const minutos = (h) => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0');
+function duracaoMin(t) {
+  t = String(t || '').toLowerCase();
+  let r = /(\d+)\s*h(?:oras?)?\s*(\d+)?/.exec(t); if (r) return (+r[1]) * 60 + (+(r[2] || 0));
+  r = /(\d+)\s*min/.exec(t); if (r) return +r[1];
+  r = /^\s*(\d+)\s*$/.exec(t); if (r) return +r[1];
+  return 60;
+}
+const fimDe = (a) => a.horaFim || (minutos(a.hora) != null ? hhmm(minutos(a.hora) + 60) : '');
+const pagoDe = (a) => a.pago != null ? Number(a.pago) : (a.status === 'realizado' ? Number(a.valor) || 0 : Number(a.sinal) || 0);
+const restante = (a) => Math.max(0, (Number(a.valor) || 0) - pagoDe(a));
+const AVALIAR_URL = 'https://search.google.com/local/writereview?placeid=ChIJZZAVBuLHpgARI2lUbilqKRw';
+const diaLongo = (iso) => { const d = new Date(iso + 'T12:00'); return ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][d.getDay()] + ', ' + dataBR(iso).slice(0, 5); };
+const EXP_PADRAO = { 0: null, 1: ['09:00', '19:00'], 2: ['09:00', '19:00'], 3: ['09:00', '19:00'], 4: ['09:00', '19:00'], 5: ['09:00', '19:00'], 6: ['08:00', '18:00'] };
+const expediente = () => Object.assign({}, EXP_PADRAO, D.config.expediente || {});
+const expDia = (iso) => { const e = expediente()[new Date(iso + 'T12:00').getDay()]; return e && e[0] && e[1] ? e : null; };
+const ocupadoMin = (iso) => D.agenda.filter((a) => a.data === iso && a.tipo !== 'espera' && a.status !== 'cancelado' && minutos(a.hora) != null).reduce((s, a) => s + Math.max(0, (minutos(fimDe(a)) || 0) - minutos(a.hora)), 0);
+function semanaDe(iso) { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() - d.getDay()); return [...Array(7)].map((_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return isoLocal(x); }); }
+function maisDias(iso, n) { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return isoLocal(d); }
+let agVer = { cancelados: false }, enviadosHoje = new Set();
+
+function telaAgenda() {
+  const sem = semanaDe(diaSel), h = hojeISO(), dsel = new Date(diaSel + 'T12:00');
+  const doDia = D.agenda.filter((a) => a.data === diaSel && a.tipo !== 'espera' && (agVer.cancelados || a.status !== 'cancelado'));
+  const exp = expDia(diaSel);
+  let ini = exp ? minutos(exp[0]) : 8 * 60, fim = exp ? minutos(exp[1]) : 19 * 60;
+  doDia.forEach((a) => { const s = minutos(a.hora), f = minutos(fimDe(a)); if (s != null) ini = Math.min(ini, Math.floor(s / 30) * 30); if (f != null) fim = Math.max(fim, Math.ceil(f / 30) * 30); });
+  ini = Math.max(0, ini - 30); fim = Math.min(24 * 60, fim + 30);
+  const PX = 46;
+  const y = (m) => ((m - ini) / 30) * PX;
+  const evs = doDia.filter((a) => minutos(a.hora) != null).map((a) => { const s = minutos(a.hora); return { a, s, f: Math.max(s + 20, minutos(fimDe(a)) || s + 60) }; }).sort((p, q) => p.s - q.s || q.f - p.f);
+  const grupos = []; let g = [], fimG = -1;
+  evs.forEach((e) => { if (g.length && e.s >= fimG) { grupos.push(g); g = []; fimG = -1; } g.push(e); fimG = Math.max(fimG, e.f); }); if (g.length) grupos.push(g);
+  grupos.forEach((gr) => { const lanes = []; gr.forEach((e) => { let i = lanes.findIndex((l) => l <= e.s); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = e.f; e.lane = i; }); gr.forEach((e) => { e.n = lanes.length; }); });
+  let linhas = '';
+  for (let m = ini; m < fim; m += 30) linhas += `<button class="tl-l${m % 60 ? ' meia' : ''}" style="top:${y(m)}px;height:${PX}px" data-novo-hora="${hhmm(m)}" aria-label="Novo agendamento às ${hhmm(m)}"><span>${hhmm(m)}</span></button>`;
+  let fora = '';
+  if (!exp) fora = `<div class="fora" style="top:0;height:${y(fim)}px"><span>Dia fora do expediente</span></div>`;
+  else { const ei = minutos(exp[0]), ef = minutos(exp[1]); if (ei > ini) fora += `<div class="fora" style="top:0;height:${y(ei)}px"></div>`; if (ef < fim) fora += `<div class="fora" style="top:${y(ef)}px;height:${y(fim) - y(ef)}px"></div>`; }
+  const evHTML = evs.map((e) => {
+    const a = e.a, bloq = a.tipo === 'bloqueio', c = cliente(a.clienteId);
+    const corpo = bloq ? `<b><svg class="ic"><use href="#i-cadeado"/></svg>${esc(a.titulo || 'Compromisso')}</b>${a.obs ? `<span>${esc(a.obs)}</span>` : ''}`
+      : `<b><svg class="ic"><use href="#i-clientes"/></svg>${esc(c.nome)}</b><span><svg class="ic"><use href="#i-pincel"/></svg>${esc(a.servico || '')}</span>${a.sinal ? `<span class="ev-s">Entrada ${brl(a.sinal)}</span>` : ''}${a.obs ? `<span class="ev-s">${esc(a.obs)}</span>` : ''}`;
+    return `<button class="ev ${bloq ? 'bloq' : 'st-' + (a.status || 'pendente')}" style="top:${y(e.s) + 1}px;height:${Math.max(PX * 0.85, y(e.f) - y(e.s) - 3)}px;left:calc(${(e.lane / e.n) * 100}% + 3px);width:calc(${100 / e.n}% - 6px)" data-ver-ag="${esc(a.id)}"><span class="ev-h">${esc(a.hora)} - ${esc(fimDe(a))}${!bloq && a.status === 'pendente' ? '<em>À confirmar</em>' : ''}${!bloq && restante(a) > 0 && a.status === 'realizado' ? '<em class="dev">Devendo</em>' : ''}</span>${corpo}</button>`;
+  }).join('');
+  const agora = new Date(); const am = agora.getHours() * 60 + agora.getMinutes();
+  const linhaAgora = diaSel === h && am >= ini && am <= fim ? `<div class="agora" style="top:${y(am)}px"></div>` : '';
+  const semHora = doDia.filter((a) => minutos(a.hora) == null);
+  const espera = D.agenda.filter((a) => a.tipo === 'espera');
+  const atsDia = doDia.filter((a) => ehAt(a) && a.status !== 'cancelado');
+  const tot = atsDia.reduce((s, a) => s + (Number(a.valor) || 0), 0), sin = atsDia.reduce((s, a) => s + (Number(a.sinal) || 0), 0);
+  const ocup = exp ? Math.min(100, Math.round((ocupadoMin(diaSel) / (minutos(exp[1]) - minutos(exp[0]))) * 100)) : 0;
+  const tituloDia = `${diaSel === h ? 'Hoje, ' : ''}${dsel.getDate()} de ${meses[dsel.getMonth()]}, ${dsel.getFullYear()}`;
+  const ic = (attr, icn, rot) => `<button class="btn btn-leve btn-ic" ${attr} aria-label="${rot}" title="${rot}"><svg class="ic"><use href="#i-${icn}"/></svg></button>`;
+  return bannerDemo() + topo('Agenda', tituloDia, ic('data-aniv', 'bolo', 'Aniversariantes') + ic('data-busca-ag', 'busca', 'Buscar na agenda') + ic('data-mes-ag', 'agenda', 'Ver o mês') + ic('data-lembretes', 'megafone', 'Lembretes do dia') + ic('data-pdf-ag', 'pdf', 'Agenda em PDF') + ic('data-expediente', 'relogio', 'Expediente')) +
+  `<div class="semana"><button class="sem-nav" data-sem="-7" aria-label="Semana anterior"><svg class="ic"><use href="#i-esq"/></svg></button>${sem.map((d) => { const dd = new Date(d + 'T12:00'); const n = D.agenda.filter((a) => a.data === d && ehAt(a) && a.status !== 'cancelado').length; return `<button data-dia="${d}" class="${d === diaSel ? 'sel ' : ''}${d === h ? 'hoje ' : ''}" aria-label="${dd.getDate()} de ${meses[dd.getMonth()]}"><small>${dias[dd.getDay()]}</small><b>${String(dd.getDate()).padStart(2, '0')}</b>${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button class="sem-nav" data-sem="7" aria-label="Próxima semana"><svg class="ic"><use href="#i-dir"/></svg></button></div>
+  <div class="ag-layout"><div class="cartao tl-cartao">
+    <div class="tl-cab"><span>Thalita Gabriela</span><span>${atsDia.length} atendimento${atsDia.length === 1 ? '' : 's'}${exp ? ` · ${ocup}% ocupado` : ' · fechado'}</span></div>
+    ${semHora.length ? `<div class="sem-hora">${semHora.map((a) => `<button class="item" data-ver-ag="${esc(a.id)}"><b>${esc(a.tipo === 'bloqueio' ? a.titulo : cliente(a.clienteId).nome)}</b><span>${esc(a.servico || 'Sem horário')}</span></button>`).join('')}</div>` : ''}
+    <div class="tl" id="tl" style="height:${y(fim)}px">${linhas}${fora}${evHTML}${linhaAgora}</div>
+  </div>
+  <aside class="ag-lado">
+    <div class="cartao"><h2>Resumo do dia</h2><div class="dl"><div><small>Agendado</small><b>${brl(tot)}</b></div><div><small>Entradas</small><b>${brl(sin)}</b></div><div><small>Expediente</small><b>${exp ? exp[0] + ' às ' + exp[1] : 'Fechado'}</b></div><div><small>Ocupação</small><b>${exp ? ocup + '%' : '-'}</b></div></div>
+      <label class="chave" style="margin-top:8px"><input type="checkbox" id="ver-cancelados" ${agVer.cancelados ? 'checked' : ''}>Mostrar cancelados</label></div>
+    <div class="cartao"><h2>Lista de espera <small>${espera.length}</small></h2><div class="lista">${espera.slice(0, 5).map((a) => `<button class="item" data-ver-espera="${esc(a.id)}" style="text-align:left"><div class="av">${esc(inicial(cliente(a.clienteId).nome))}</div><div><b>${esc(cliente(a.clienteId).nome)}</b><p>${esc(a.servico || '')}${a.data ? ' · quer ' + dataBR(a.data) : ''}</p></div></button>`).join('') || vazio('lista', 'Ninguém na lista de espera.')}</div><button class="btn btn-leve btn-sm" data-espera style="margin-top:10px"><svg class="ic"><use href="#i-lista"/></svg>Abrir lista</button></div>
+  </aside></div>
+  <div class="fab-wrap" id="fab"><div class="fab-menu"><button data-espera><span>Lista de espera</span><i class="f-az"><svg class="ic"><use href="#i-lista"/></svg></i></button><button data-bloqueio><span>Novo compromisso/bloqueio</span><i class="f-ci"><svg class="ic"><use href="#i-cadeado"/></svg></i></button><button data-novo-ag><span>Novo agendamento</span><i class="f-ve"><svg class="ic"><use href="#i-check"/></svg></i></button></div>
+  <button class="hoje-btn" data-dia="${h}">Hoje</button><button class="fab" data-fab aria-label="Adicionar"><svg class="ic"><use href="#i-mais"/></svg></button></div>`;
+}
+function ligaAgenda() {
+  const tl = document.getElementById('tl'); if (!tl) return;
+  if (diaSel === hojeISO()) { const ag = tl.querySelector('.agora'); if (ag && !ligaAgenda.rolou) { ligaAgenda.rolou = true; setTimeout(() => ag.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50); } }
+  let x0 = null, y0 = null;
+  tl.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  tl.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { diaSel = maisDias(diaSel, dx < 0 ? 1 : -1); render(); } }, { passive: true });
+}
+
+/* detalhes do atendimento */
+function verAg(a) {
+  if (!a) return;
+  if (a.tipo === 'bloqueio') return formBloqueio(a);
+  if (a.tipo === 'espera') return formEspera(a);
+  const c = cliente(a.clienteId), r = restante(a);
+  const linha = (ic, t, s, attr) => `<${attr ? 'button' : 'div'} class="info-l" ${attr || ''}><svg class="ic"><use href="#i-${ic}"/></svg><div><b>${t}</b>${s ? `<small>${s}</small>` : ''}</div>${attr ? '<svg class="ic seta"><use href="#i-dir"/></svg>' : ''}</${attr ? 'button' : 'div'}>`;
+  const tel = soDig(c.telefone);
+  abrir(`${esc(c.nome)}`, `<div class="acoes-ag">
+      <a href="${tel ? 'tel:+' + (tel.length <= 11 ? '55' + tel : tel) : '#'}" class="${tel ? '' : 'off'}"><svg class="ic"><use href="#i-tel"/></svg>Ligar</a>
+      <button data-whats-ag="${esc(a.id)}"><svg class="ic"><use href="#i-whats"/></svg>Whats</button>
+      <button data-ed-ag="${esc(a.id)}"><svg class="ic"><use href="#i-editar"/></svg>Editar</button>
+      <button data-del-ag="${esc(a.id)}" class="perigo"><svg class="ic"><use href="#i-lixo"/></svg>Deletar</button></div>
+    <div class="info-ag">
+      ${linha('relogio', `${esc(a.hora || '--:--')} - ${esc(fimDe(a))}`, a.data ? esc(diaLongo(a.data)) + ' de ' + new Date(a.data + 'T12:00').getFullYear() : 'Sem data')}
+      ${linha('clientes', esc(c.nome), esc(c.telefone || 'sem telefone'), `data-ficha="${esc(a.clienteId || '')}"`)}
+      ${linha('pincel', esc(a.servico || 'Serviço não informado'), esc(a.local || 'Ateliê'))}
+      ${linha('dinheiro', brl(a.valor), `Entrada ${brl(a.sinal)} · pago ${brl(pagoDe(a))}${r > 0 ? ' · falta ' + brl(r) : ''}${a.pagamento ? ' · ' + esc(a.pagamento) : ''}`)}
+      ${a.obs ? linha('doc', esc(a.obs), '') : ''}
+      <div class="info-l"><svg class="ic"><use href="#i-estrela"/></svg><div><span class="selo ${STATUS_AG[a.status] || ''}">${esc(a.status === 'pendente' ? 'à confirmar' : a.status || 'pendente')}</span></div></div>
+    </div>`,
+    `${a.status === 'pendente' ? '<button class="btn btn-linha" id="ag-conf">Confirmar</button>' : ''}${a.status !== 'realizado' && a.status !== 'cancelado' ? '<button class="btn btn-ouro" id="ag-concl"><svg class="ic"><use href="#i-check"/></svg>Concluir</button>' : ''}${r > 0 && a.status === 'realizado' ? '<button class="btn btn-ouro" id="ag-pag">Registrar pagamento</button>' : ''}<button class="btn btn-leve" id="ag-rec"><svg class="ic"><use href="#i-doc"/></svg>Comprovante</button><button class="btn btn-cafe" data-fechar>Fechar</button>`);
+  const b = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
+  b('ag-conf', async () => { await salvar('agenda', Object.assign({}, a, { status: 'confirmado' })); fechar(); toast('Confirmado'); perguntaMsg(a, 'Confirmação de agendamento'); });
+  b('ag-concl', () => formConcluir(a));
+  b('ag-pag', () => formPagamento(a));
+  b('ag-rec', () => { fechar(); formDoc({ tipo: 'comprovante', clienteId: a.clienteId, data: hojeISO(), evento: a.data, itens: [{ nome: a.servico, qtd: 1, preco: a.valor }], desconto: 0, sinal: a.sinal, status: a.status === 'realizado' && !restante(a) ? 'pago' : 'enviado', pagamento: a.pagamento, obs: '' }); });
+}
+function menuWhats(a) {
+  const c = cliente(a.clienteId);
+  if (!soDig(c.telefone)) { toast('Esta cliente está sem WhatsApp cadastrado'); return; }
+  abrir2('WhatsApp', `<p class="dica-txt">Este é um serviço do WhatsApp e precisa de internet.</p><div class="lista-op">
+    <button data-op="chat"><svg class="ic"><use href="#i-whats"/></svg>Abrir conversa</button>
+    <button data-op="lembrete"><svg class="ic"><use href="#i-relogio"/></svg>Enviar lembrete</button>
+    <button data-op="pre"><svg class="ic"><use href="#i-doc"/></svg>Enviar mensagem pré-definida</button></div>`);
+  modal2.querySelectorAll('[data-op]').forEach((el) => { el.onclick = () => {
+    const op = el.dataset.op; fechar2();
+    if (op === 'chat') abreLink(zap(c.telefone));
+    else if (op === 'lembrete') { const m = msgPorTitulo('lembrete'); compor({ cliente: c, ag: a }, m ? m.texto : 'Oi, #{cliente}! Passando para lembrar do seu horário: #{servico} #{data_horario}. Até lá!', m); }
+    else enviarMsg({ cliente: c, ag: a });
+  }; });
+}
+function formConcluir(a) {
+  abrir('Concluir atendimento', `<div class="form">${campo('f-pago', 'Quanto recebeu no total (R$)', a.pago != null ? a.pago : a.valor, 'number')}${sel('f-pag', 'Forma de pagamento', a.pagamento || 'Pix', PAGAMENTOS.map((x) => [x, x]))}</div><p class="dica-txt" style="margin-top:12px">Se ela pagou menos que ${brl(a.valor)}, o restante aparece em Cobranças.</p>`, `<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok"><svg class="ic"><use href="#i-check"/></svg>Concluir</button>`);
+  document.getElementById('ok').onclick = async () => { await salvar('agenda', Object.assign({}, a, { status: 'realizado', pago: Number(v('f-pago')) || 0, pagamento: v('f-pag') })); fechar(); toast('Atendimento concluído'); };
+}
+function formPagamento(a) {
+  abrir('Registrar pagamento', `<div class="form">${campo('f-val', 'Valor recebido agora (R$)', restante(a), 'number')}${sel('f-pag', 'Forma de pagamento', a.pagamento || 'Pix', PAGAMENTOS.map((x) => [x, x]))}</div><p class="dica-txt" style="margin-top:12px">${esc(cliente(a.clienteId).nome)} · ${esc(a.servico || '')} · falta ${brl(restante(a))}</p>`, `<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok">Salvar</button>`);
+  document.getElementById('ok').onclick = async () => { await salvar('agenda', Object.assign({}, a, { pago: pagoDe(a) + (Number(v('f-val')) || 0), pagamento: v('f-pag') })); fechar(); toast('Pagamento registrado'); };
+}
+
+/* formulário do agendamento (com vários serviços) */
+function opcoesClientesNova() { return [['', 'Escolha a cliente'], ['__nova', '+ Nova cliente'], ...D.clientes.slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map((c) => [c.id, c.nome])]; }
+async function clienteDoForm() {
+  if (v('f-cli') !== '__nova') return v('f-cli');
+  const nome = v('f-nc-nome').trim(); if (!nome) { toast('Coloque o nome da cliente nova'); return null; }
+  return salvar('clientes', { nome, telefone: v('f-nc-tel'), origem: v('f-nc-org') || 'WhatsApp' });
+}
+function ligaClienteNova() {
+  const s = document.getElementById('f-cli'), box = document.getElementById('nc-box');
+  const at = () => { box.hidden = s.value !== '__nova'; };
+  s.addEventListener('change', at); at();
+}
+const blocoClienteNova = `<div id="nc-box" class="form inteiro" hidden style="grid-column:1/-1;padding:12px;border:1.5px dashed var(--linha);border-radius:14px">${campo('f-nc-nome', 'Nome da cliente nova', '', 'text')}${campo('f-nc-tel', 'WhatsApp', '', 'tel')}${sel('f-nc-org', 'De onde veio', 'WhatsApp', ORIGENS.map((o) => [o, o]))}</div>`;
+function formAg(a, cliId, extra) {
+  const novo = !a || !a.id;
+  a = Object.assign({ data: diaSel, hora: '09:00', status: 'pendente', local: 'Ateliê', clienteId: cliId || '', pagamento: 'Pix', tipo: 'atendimento' }, a || {});
+  const escolhidos = new Set(String(a.servico || '').split(' + ').map((s) => s.trim()).filter(Boolean));
+  const conhecidos = new Set(D.servicos.map((s) => s.nome));
+  const outros = [...escolhidos].filter((s) => !conhecidos.has(s)).join(' + ');
+  let valorMexido = !!Number(a.valor); formAg.ignorar = false;
+  abrir(a.tipo === 'espera' ? 'Agendar quem está na espera' : novo ? 'Novo agendamento' : 'Editar agendamento', `<div class="form">${sel('f-cli', 'Cliente', a.clienteId, opcoesClientesNova(), 'inteiro')}${blocoClienteNova}
+    ${campo('f-data', 'Data', a.data, 'date')}${campo('f-hora', 'Início', a.hora, 'time')}${campo('f-fim', 'Fim', a.horaFim || fimDe(a), 'time')}
+    <div class="campo inteiro"><label>Serviços (pode marcar mais de um)</label><div class="serv-check">${servOrd().map((s) => `<label><input type="checkbox" data-sv="${esc(s.nome)}" data-preco="${Number(s.preco) || 0}" data-dur="${duracaoMin(s.duracao)}" ${escolhidos.has(s.nome) ? 'checked' : ''}><span>${esc(s.nome)}<small>${s.preco ? brl(s.preco) : 'sob consulta'} · ${esc(s.duracao || '1h')}</small></span></label>`).join('')}</div></div>
+    ${campo('f-outro', 'Outro serviço (opcional)', outros, 'text', 'inteiro')}
+    ${campo('f-valor', 'Valor total (R$)', a.valor ?? '', 'number')}${campo('f-sinal', 'Entrada/sinal (R$)', a.sinal ?? '', 'number')}${campo('f-pago', 'Já pago no total (R$)', a.pago ?? '', 'number')}
+    ${sel('f-pag', 'Forma de pagamento', a.pagamento || 'Pix', PAGAMENTOS.map((x) => [x, x]))}${sel('f-local', 'Local', a.local, [['Ateliê', 'Ateliê'], ['Domicílio', 'Domicílio'], ['Local do evento', 'Local do evento']])}
+    ${sel('f-st', 'Situação', a.status === 'espera' ? 'pendente' : a.status, [['pendente', 'À confirmar'], ['confirmado', 'Confirmado'], ['realizado', 'Realizado'], ['cancelado', 'Cancelado']], 'inteiro')}${area('f-obs', 'Observações', a.obs)}</div>`,
+    `${!novo ? '<button class="btn btn-perigo" id="del">Apagar</button>' : ''}<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok"><svg class="ic"><use href="#i-check"/></svg>Salvar</button>`);
+  ligaClienteNova();
+  const recalcula = () => {
+    const ch = [...modal.querySelectorAll('[data-sv]:checked')];
+    const dur = ch.reduce((s, x) => s + Number(x.dataset.dur), 0) || 60;
+    const ini = minutos(v('f-hora')); if (ini != null) document.getElementById('f-fim').value = hhmm(ini + dur);
+    if (!valorMexido) { const tot = ch.reduce((s, x) => s + Number(x.dataset.preco), 0); document.getElementById('f-valor').value = tot || ''; }
+  };
+  modal.querySelectorAll('[data-sv]').forEach((x) => x.addEventListener('change', recalcula));
+  document.getElementById('f-hora').addEventListener('change', recalcula);
+  document.getElementById('f-valor').addEventListener('input', () => { valorMexido = true; });
+  document.getElementById('ok').onclick = async () => {
+    const cid = await clienteDoForm(); if (cid === null) return; if (!cid) { toast('Escolha a cliente'); return; }
+    if (!v('f-data')) { toast('Escolha a data'); return; }
+    const servs = [...modal.querySelectorAll('[data-sv]:checked')].map((x) => x.dataset.sv); if (v('f-outro').trim()) servs.push(v('f-outro').trim());
+    const reg = { id: a.id, tipo: 'atendimento', clienteId: cid, data: v('f-data'), hora: v('f-hora'), horaFim: v('f-fim'), servico: servs.join(' + '), valor: Number(v('f-valor')) || 0, sinal: Number(v('f-sinal')) || 0, pago: v('f-pago') === '' ? null : Number(v('f-pago')), pagamento: v('f-pag'), local: v('f-local'), status: v('f-st'), obs: v('f-obs') };
+    const conflito = D.agenda.find((x) => x.id !== a.id && x.data === reg.data && x.tipo !== 'espera' && x.status !== 'cancelado' && minutos(x.hora) != null && minutos(x.hora) < minutos(reg.horaFim) && minutos(fimDe(x)) > minutos(reg.hora));
+    if (conflito && !formAg.ignorar) { formAg.ignorar = true; toast('Atenção: já tem ' + (conflito.tipo === 'bloqueio' ? 'um compromisso' : 'atendimento de ' + cliente(conflito.clienteId).nome) + ' nesse horário. Toque em Salvar de novo para manter.'); return; }
+    formAg.ignorar = false;
+    const id = await salvar('agenda', reg); diaSel = reg.data; fechar(); toast('Agendamento salvo');
+    if (novo || a.tipo === 'espera') perguntaMsg(D.agenda.find((x) => x.id === id), 'Confirmação de agendamento');
+  };
+  const del = document.getElementById('del'); if (del) del.onclick = () => confirmar('Apagar este agendamento?', () => apagar('agenda', a.id));
+  void extra;
+}
+function perguntaMsg(a, titulo) {
+  if (!a) return; const c = cliente(a.clienteId); if (!soDig(c.telefone)) return;
+  const m = msgPorTitulo(titulo);
+  abrir2('Avisar a cliente?', `<p>Quer mandar a mensagem <b>${esc(m ? m.titulo : titulo)}</b> para ${esc(c.nome)} no WhatsApp?</p>`, `<button class="btn btn-linha" data-fechar2>Agora não</button><button class="btn btn-ouro" id="pm-ok"><svg class="ic"><use href="#i-whats"/></svg>Escrever</button>`);
+  document.getElementById('pm-ok').onclick = () => { fechar2(); compor({ cliente: c, ag: a }, m ? m.texto : 'Oi, #{cliente}! Confirmado o seu horário de #{servico} #{data_horario}. Até lá!', m); };
+}
+function formBloqueio(b) {
+  b = Object.assign({ data: diaSel, hora: '12:00', horaFim: '13:00', titulo: '', tipo: 'bloqueio', status: 'confirmado' }, b || {});
+  abrir(b.id ? 'Compromisso/bloqueio' : 'Novo compromisso/bloqueio', `<div class="form">${campo('b-tit', 'O que é (só você vê)', b.titulo, 'text', 'inteiro')}${campo('b-data', 'Data', b.data, 'date')}${campo('b-ini', 'Início', b.hora, 'time')}${campo('b-fim', 'Fim', b.horaFim, 'time')}${chave('b-todo', 'Dia inteiro (bloqueia o expediente)', false)}${area('b-obs', 'Observações', b.obs)}</div><p class="dica-txt" style="margin-top:12px">Compromissos e bloqueios ocupam a agenda e o robô do WhatsApp não oferece esse horário.</p>`,
+    `${b.id ? '<button class="btn btn-perigo" id="del">Apagar</button>' : ''}<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-cafe" id="ok"><svg class="ic"><use href="#i-cadeado"/></svg>Salvar</button>`);
+  document.getElementById('b-todo').onchange = (e) => { const ex = expDia(v('b-data')) || ['08:00', '20:00']; if (e.target.checked) { document.getElementById('b-ini').value = ex[0]; document.getElementById('b-fim').value = ex[1]; } };
+  document.getElementById('ok').onclick = async () => { if (!v('b-data')) { toast('Escolha a data'); return; } await salvar('agenda', { id: b.id, tipo: 'bloqueio', status: 'confirmado', titulo: v('b-tit') || 'Compromisso', data: v('b-data'), hora: v('b-ini'), horaFim: v('b-fim'), obs: v('b-obs'), valor: 0, sinal: 0 }); diaSel = v('b-data'); fechar(); toast('Horário bloqueado'); };
+  const del = document.getElementById('del'); if (del) del.onclick = () => confirmar('Apagar este compromisso?', () => apagar('agenda', b.id));
+}
+function telaEspera() {
+  const lst = D.agenda.filter((a) => a.tipo === 'espera').sort((p, q) => (p.data || '9').localeCompare(q.data || '9'));
+  abrir('Lista de espera', `<p class="dica-txt">Clientes que querem um horário que ainda não está livre. Quando abrir uma vaga, toque em Agendar.</p><div class="lista">${lst.map((a) => { const c = cliente(a.clienteId); return `<div class="item"><div class="av">${esc(inicial(c.nome))}</div><div><b>${esc(c.nome)}</b><p>${esc(a.servico || 'Serviço a definir')}${a.data ? ' · quer ' + dataBR(a.data) : ''}${a.obs ? ' · ' + esc(a.obs) : ''}</p></div><div style="display:flex;gap:6px"><button class="btn btn-leve btn-sm" data-agendar-espera="${esc(a.id)}">Agendar</button><button class="btn btn-leve btn-sm" data-ver-espera="${esc(a.id)}" aria-label="Editar"><svg class="ic"><use href="#i-editar"/></svg></button></div></div>`; }).join('') || vazio('lista', 'Lista de espera vazia.')}</div>`,
+    `<button class="btn btn-linha" data-fechar>Fechar</button><button class="btn btn-ouro" id="esp-novo"><svg class="ic"><use href="#i-mais"/></svg>Adicionar</button>`);
+  document.getElementById('esp-novo').onclick = () => formEspera();
+}
+function formEspera(e) {
+  e = Object.assign({ tipo: 'espera', status: 'pendente', clienteId: '' }, e || {});
+  abrir(e.id ? 'Editar espera' : 'Adicionar à lista de espera', `<div class="form">${sel('f-cli', 'Cliente', e.clienteId, opcoesClientesNova(), 'inteiro')}${blocoClienteNova}${sel('e-serv', 'Serviço', e.servico || '', [['', 'A definir'], ...servOrd().map((s) => [s.nome, s.nome])])}${campo('e-data', 'Data desejada (opcional)', e.data || '', 'date')}${area('e-obs', 'Observações (período, horário preferido)', e.obs)}</div>`,
+    `${e.id ? '<button class="btn btn-perigo" id="del">Remover</button>' : ''}<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok">Salvar</button>`);
+  ligaClienteNova();
+  document.getElementById('ok').onclick = async () => { const cid = await clienteDoForm(); if (cid === null) return; if (!cid) { toast('Escolha a cliente'); return; } await salvar('agenda', { id: e.id, tipo: 'espera', status: 'pendente', clienteId: cid, servico: v('e-serv'), data: v('e-data') || null, obs: v('e-obs'), valor: 0, sinal: 0 }); toast('Salvo na lista de espera'); telaEspera(); };
+  const del = document.getElementById('del'); if (del) del.onclick = () => confirmar('Remover da lista de espera?', () => apagar('agenda', e.id));
+}
+let mesAg = { mes: hojeISO().slice(0, 7), lista: false };
+function verMes() {
+  const [a, m] = mesAg.mes.split('-').map(Number); const ini = new Date(a, m - 1, 1); const off = ini.getDay(); const nd = new Date(a, m, 0).getDate();
+  let cel = dias.map((d) => `<span class="dsem">${d}</span>`).join('');
+  for (let i = 0; i < off; i++) cel += '<span></span>';
+  const doMes = D.agenda.filter((x) => (x.data || '').startsWith(mesAg.mes) && x.tipo !== 'espera' && x.status !== 'cancelado');
+  for (let d = 1; d <= nd; d++) {
+    const iso = `${mesAg.mes}-${String(d).padStart(2, '0')}`; const ex = expDia(iso);
+    const n = doMes.filter((x) => x.data === iso && ehAt(x)).length, nb = doMes.filter((x) => x.data === iso && x.tipo === 'bloqueio').length;
+    const p = ex ? Math.min(1, ocupadoMin(iso) / (minutos(ex[1]) - minutos(ex[0]))) : 0;
+    cel += `<button class="anel ${iso === hojeISO() ? 'hoje' : ''} ${ex ? '' : 'fech'}" data-dia-mes="${iso}" aria-label="${d}: ${n} atendimentos"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="a-f"/><circle cx="22" cy="22" r="18" class="a-o" stroke-dasharray="${(p * 113.1).toFixed(1)} 113.1" transform="rotate(-90 22 22)"/></svg><b>${d}</b>${nb ? `<i class="cz">${nb}</i>` : ''}${n ? `<i>${n}</i>` : ''}</button>`;
+  }
+  const listaHTML = () => { const ds = [...new Set(doMes.map((x) => x.data))].sort(); return ds.map((d) => `<h4 class="mes-dia">${esc(diaLongo(d))}</h4>` + doMes.filter((x) => x.data === d).sort((p, q) => (p.hora || '').localeCompare(q.hora || '')).map((x) => `<button class="item" data-ir-ag="${esc(x.id)}" style="text-align:left;width:100%"><div class="hora">${esc(x.hora || '--')}</div><div><b>${esc(x.tipo === 'bloqueio' ? x.titulo : cliente(x.clienteId).nome)}</b><p>${esc(x.tipo === 'bloqueio' ? 'Compromisso' : x.servico || '')}</p></div></button>`).join('')).join('') || vazio('agenda', 'Nada marcado neste mês.'); };
+  abrir(`<span style="text-transform:capitalize">${meses[m - 1]} ${a}</span>`, `<div class="mes-cab"><button class="btn btn-leve btn-sm" data-mes-nav="-1" aria-label="Mês anterior"><svg class="ic"><use href="#i-esq"/></svg></button><div class="pilulas"><button class="pilula" data-mes-lista="0" aria-pressed="${!mesAg.lista}">Ocupação</button><button class="pilula" data-mes-lista="1" aria-pressed="${mesAg.lista}">Lista</button></div><button class="btn btn-leve btn-sm" data-mes-nav="1" aria-label="Próximo mês"><svg class="ic"><use href="#i-dir"/></svg></button></div>
+    ${mesAg.lista ? `<div class="lista">${listaHTML()}</div>` : `<div class="mes-g">${cel}</div><p class="dica-txt" style="margin-top:12px">O círculo mostra quanto do expediente já está ocupado. O número dourado são os atendimentos e o cinza, os compromissos. Ajuste o expediente no ícone do relógio.</p>`}`);
+}
+function buscarAg() {
+  abrir('Buscar na agenda', `<label class="busca"><svg class="ic"><use href="#i-busca"/></svg><input id="ag-busca" placeholder="Nome da cliente, serviço ou compromisso" autocomplete="off"></label><div class="lista" id="ag-res" style="margin-top:12px"></div>`);
+  const inp = document.getElementById('ag-busca'), res = document.getElementById('ag-res');
+  const roda = () => { const q = inp.value.trim().toLowerCase(); if (q.length < 2) { res.innerHTML = '<p class="dica-txt">Digite pelo menos 2 letras.</p>'; return; }
+    const lst = D.agenda.filter((a) => ((a.tipo === 'bloqueio' ? a.titulo : cliente(a.clienteId).nome) + ' ' + (a.servico || '') + ' ' + (a.obs || '')).toLowerCase().includes(q)).sort((p, r) => (r.data || '').localeCompare(p.data || '')).slice(0, 60);
+    res.innerHTML = lst.map((a) => `<button class="item" data-ir-ag="${esc(a.id)}" style="text-align:left;width:100%"><div class="hora">${esc(a.hora || '--')}<small>${esc(dataBR(a.data).slice(0, 5) || 'espera')}</small></div><div><b>${esc(a.tipo === 'bloqueio' ? a.titulo : cliente(a.clienteId).nome)}</b><p>${esc(a.servico || (a.tipo === 'bloqueio' ? 'Compromisso' : ''))} ${a.data ? '· ' + dataBR(a.data) : ''}</p></div></button>`).join('') || vazio('busca', 'Nada encontrado.'); };
+  inp.addEventListener('input', roda); roda(); setTimeout(() => inp.focus(), 80);
+}
+function aniversariantes(diasN) {
+  const h = hojeISO(), out = [];
+  for (let i = 0; i < diasN; i++) { const d = maisDias(h, i); const md = d.slice(5); D.clientes.filter((c) => c.aniversario === md).forEach((c) => out.push({ c, d, i })); }
+  return out;
+}
+function verAniversariantes() {
+  const lst = aniversariantes(14), h = hojeISO();
+  abrir('Aniversariantes', `<p class="dica-txt">Aniversariantes dos próximos 14 dias.</p><div class="lista">${lst.map(({ c, d, i }) => { const prox = ats().filter((a) => a.clienteId === c.id && a.data >= h && a.status !== 'cancelado').sort((p, q) => (p.data + p.hora).localeCompare(q.data + q.hora))[0]; return `<div class="item"><div class="av"><svg class="ic"><use href="#i-bolo"/></svg></div><div><b>${esc(c.nome)}</b><p>${i === 0 ? '<span style="color:var(--verde);font-weight:700">É hoje!</span>' : esc(new Date(d + 'T12:00').getDate() + ' de ' + meses[new Date(d + 'T12:00').getMonth()])}${prox ? ` · próximo atendimento ${dataBR(prox.data)} às ${esc(prox.hora)}` : ' · sem atendimento futuro'}</p></div><button class="btn btn-leve btn-sm" data-parabens="${esc(c.id)}"><svg class="ic"><use href="#i-whats"/></svg>Parabéns</button></div>`; }).join('') || vazio('bolo', 'Nenhum aniversário nos próximos 14 dias.')}</div>`);
+}
+function verLembretes(dia) {
+  dia = dia || diaSel;
+  const lst = D.agenda.filter((a) => a.data === dia && ehAt(a) && a.status !== 'cancelado').sort((p, q) => (p.hora || '').localeCompare(q.hora || ''));
+  const m = msgPorTitulo('lembrete');
+  abrir('Lembretes de ' + diaLongo(dia), `<p class="dica-txt">Toque em Enviar em cada cliente: o WhatsApp abre com a mensagem "${esc(m ? m.titulo : 'Lembrete')}" pronta. Os já enviados ficam marcados.</p><div class="lista">${lst.map((a) => { const c = cliente(a.clienteId); const ok = enviadosHoje.has(a.id); return `<div class="item"><div class="hora">${esc(a.hora || '--')}</div><div><b>${esc(c.nome)}</b><p>${esc(a.servico || '')}${soDig(c.telefone) ? '' : ' · <span style="color:var(--verm)">sem WhatsApp</span>'}</p></div><button class="btn ${ok ? 'btn-leve' : 'btn-ouro'} btn-sm" data-lembrar="${esc(a.id)}" ${soDig(c.telefone) ? '' : 'disabled'}>${ok ? '✓ Enviado' : 'Enviar'}</button></div>`; }).join('') || vazio('agenda', 'Nenhum atendimento neste dia.')}</div>`,
+    `<button class="btn btn-linha" id="lb-amanha">Ver amanhã</button><button class="btn btn-cafe" data-fechar>Fechar</button>`);
+  document.getElementById('lb-amanha').onclick = () => verLembretes(maisDias(dia, 1));
+  verLembretes.dia = dia;
+}
+function formExpediente() {
+  const e = expediente();
+  abrir('Expediente', `<p class="dica-txt">Os horários de atendimento de cada dia. Eles definem a agenda, a ocupação do mês e os horários que o robô pode oferecer.</p><div class="exp-g">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<div class="exp-l"><label class="chave"><input type="checkbox" id="ex-on-${d}" ${e[d] ? 'checked' : ''}>${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d]}</label><input type="time" id="ex-i-${d}" value="${e[d] ? e[d][0] : '09:00'}" aria-label="Início"><span>às</span><input type="time" id="ex-f-${d}" value="${e[d] ? e[d][1] : '18:00'}" aria-label="Fim"></div>`).join('')}</div>`,
+    `<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok">Salvar</button>`);
+  document.getElementById('ok').onclick = async () => { const n = {}; for (let d = 0; d < 7; d++) n[d] = marcado('ex-on-' + d) ? [v('ex-i-' + d), v('ex-f-' + d)] : null; await salvarConfig('atelie', Object.assign({}, D.config, { expediente: n })); fechar(); toast('Expediente salvo'); };
+}
+async function pdfAgenda() {
+  const p = novoPdf(); if (!p) return;
+  const sem = semanaDe(diaSel);
+  const lst = D.agenda.filter((a) => sem.includes(a.data) && a.tipo !== 'espera' && a.status !== 'cancelado').sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora));
+  await cabecalho(p, 'Agenda da semana', dataBR(sem[0]) + ' a ' + dataBR(sem[6]));
+  await tabelaPdf(p, 70, [{ t: 'Dia', x: 17 }, { t: 'Hora', x: 46 }, { t: 'Cliente', x: 66, w: 52 }, { t: 'Serviço', x: 120, w: 46 }, { t: 'Valor', x: 193, a: 'right' }], lst.map((a) => [diaLongo(a.data), (a.hora || '') + '-' + fimDe(a), a.tipo === 'bloqueio' ? '(compromisso) ' + (a.titulo || '') : cliente(a.clienteId).nome, a.servico || '', a.tipo === 'bloqueio' ? '' : brl(a.valor)]), 'Agenda da semana');
+  rodapePdf(p);
+  await baixar('Agenda ' + dataBR(sem[0]).replace(/\//g, '-') + '.pdf', p.output('blob'));
+}
+
+/* ---------- mensagens pré-definidas ---------- */
+const VARS = [['cliente', 'Primeiro nome'], ['nome_completo', 'Nome completo'], ['servico', 'Serviço'], ['data', 'Data'], ['hora', 'Hora'], ['data_horario', 'Data e hora'], ['valor', 'Valor'], ['sinal', 'Sinal'], ['restante', 'Falta pagar'], ['pix', 'Pix'], ['endereco', 'Endereço'], ['site', 'Site'], ['instagram', 'Instagram'], ['avaliar', 'Link de avaliação']];
+const msgOrd = () => D.mensagens.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || (a.titulo || '').localeCompare(b.titulo || ''));
+const msgPorTitulo = (t) => { t = String(t).toLowerCase(); return msgOrd().find((m) => (m.titulo || '').toLowerCase() === t) || msgOrd().find((m) => (m.titulo || '').toLowerCase().includes(t)); };
+function preencher(txt, ctx) {
+  ctx = ctx || {}; const c = ctx.cliente || {}, a = ctx.ag || {}, k = contato();
+  const mp = { cliente: (c.nome || '').split(' ')[0], nome_completo: c.nome || '', servico: a.servico || '', data: a.data ? dataBR(a.data) : '', hora: a.hora || '', data_horario: a.data ? `para ${diaLongo(a.data)}${a.hora ? ', às ' + a.hora : ''}` : '', valor: a.valor ? brl(a.valor) : '', sinal: a.sinal ? brl(a.sinal) : '', restante: brl(ctx.restante != null ? ctx.restante : restante(a)), pix: D.config.pix || '(chave Pix)', endereco: k.end, site: k.url, instagram: '@' + k.ig, avaliar: AVALIAR_URL };
+  return String(txt || '').replace(/#\{(\w+)\}/g, (s, n) => (n in mp ? mp[n] : s));
+}
+function telaMensagens() {
+  const q = (filtro.msg || '').toLowerCase();
+  const lst = msgOrd().filter((m) => !q || (m.titulo + ' ' + m.texto).toLowerCase().includes(q));
+  const ex = { cliente: D.clientes[0] || { nome: 'Maria Souza' }, ag: { servico: 'Maquiagem social', data: maisDias(hojeISO(), 1), hora: '14:00', valor: 180, sinal: 50 } };
+  return bannerDemo() + topo('Mensagens pré-definidas', 'Textos prontos para mandar no WhatsApp, com links e arquivos', `<button class="btn btn-ouro" data-nova-msg><svg class="ic"><use href="#i-mais"/></svg>Nova mensagem</button>`) +
+  (v2 ? '' : `<div class="demo">Falta aplicar a atualização do banco (migração 02) para salvar mensagens. Por enquanto elas não ficam gravadas.</div>`) +
+  `<div class="ferr"><label class="busca"><svg class="ic"><use href="#i-busca"/></svg><input id="busca-msg" placeholder="Buscar por nome..." value="${esc(filtro.msg || '')}" aria-label="Buscar mensagens"></label></div>
+  <div class="msgs">${lst.map((m) => `<article class="msg-c"><button class="msg-t" data-ed-msg="${esc(m.id)}"><b>${esc(m.titulo)}</b><p>${esc(preencher(m.texto, ex)).slice(0, 220)}</p>${m.anexoNome ? `<span class="selo"><svg class="ic"><use href="#i-anexo"/></svg>${esc(m.anexoNome)}</span>` : ''}</button><div class="msg-a"><button class="btn btn-leve btn-sm" data-enviar-msg="${esc(m.id)}"><svg class="ic"><use href="#i-whats"/></svg>Enviar para…</button><button class="btn btn-leve btn-sm" data-ed-msg="${esc(m.id)}"><svg class="ic"><use href="#i-editar"/></svg>Editar</button></div></article>`).join('') || `<div class="cartao">${vazio('doc', 'Nenhuma mensagem ainda.')}</div>`}</div>`;
+}
+function formMensagem(m) {
+  m = Object.assign({ titulo: '', texto: '', ordem: D.mensagens.length + 1 }, m || {});
+  let anexo = { url: m.anexoUrl || '', nome: m.anexoNome || '', caminho: m.anexoCaminho || '' };
+  const ex = { cliente: D.clientes[0] || { nome: 'Maria Souza' }, ag: { servico: 'Maquiagem social', data: maisDias(hojeISO(), 1), hora: '14:00', valor: 180, sinal: 50 } };
+  abrir(m.id ? 'Editar mensagem' : 'Nova mensagem', `<div class="form">${campo('m-tit', 'Nome da mensagem', m.titulo, 'text', 'inteiro')}
+    <div class="campo inteiro"><label for="m-txt">Texto</label><textarea id="m-txt" style="min-height:180px">${esc(m.texto)}</textarea><div class="var-chips">${VARS.map(([k, n]) => `<button type="button" data-var="${k}" title="Insere #{${k}}">${n}</button>`).join('')}</div><small class="dica-txt" style="display:block;margin-top:8px">Toque num botão para colocar o dado da cliente no texto. Links (site, Instagram, Pix, formulários) podem ser colados direto no texto.</small></div>
+    <div class="campo inteiro"><label>Arquivo junto (PDF ou imagem, até 10 MB)</label><div class="anexo-box" id="anexo-box"></div></div>
+    <div class="campo inteiro"><label>Como a cliente vai receber</label><div class="previa-msg" id="m-prev"></div></div>
+    ${campo('m-ord', 'Posição na lista', m.ordem, 'number')}</div>`,
+    `${m.id ? '<button class="btn btn-perigo" id="del">Apagar</button>' : ''}<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok"><svg class="ic"><use href="#i-check"/></svg>Salvar</button>`);
+  const txt = document.getElementById('m-txt'), prev = document.getElementById('m-prev'), box = document.getElementById('anexo-box');
+  const atualiza = () => { prev.textContent = preencher(txt.value, ex) + (anexo.url ? '\n\n📎 ' + anexo.nome + ': ' + anexo.url : ''); };
+  const desenhaAnexo = () => { box.innerHTML = anexo.url ? `<span class="selo"><svg class="ic"><use href="#i-anexo"/></svg>${esc(anexo.nome)}</span><button type="button" class="btn btn-leve btn-sm" id="anx-rm">Tirar arquivo</button>` : `<label class="btn btn-leve btn-sm enviar-ft"><svg class="ic"><use href="#i-anexo"/></svg>Escolher arquivo<input type="file" id="anx-up" accept="application/pdf,image/*"></label>`;
+    const rm = document.getElementById('anx-rm'); if (rm) rm.onclick = () => { anexo = { url: '', nome: '', caminho: '' }; desenhaAnexo(); atualiza(); };
+    const up = document.getElementById('anx-up'); if (up) up.onchange = async () => { const f = up.files[0]; if (!f) return; if (f.size > 10 * 1024 * 1024) { toast('Arquivo maior que 10 MB'); return; } box.innerHTML = '<span class="dica-txt">Enviando…</span>'; try { anexo = await enviarAnexo(f); } catch (e) { toast('Não consegui enviar o arquivo'); } desenhaAnexo(); atualiza(); }; };
+  desenhaAnexo(); atualiza(); txt.addEventListener('input', atualiza);
+  modal.querySelectorAll('[data-var]').forEach((b) => { b.onclick = () => { const s = txt.selectionStart ?? txt.value.length, e = txt.selectionEnd ?? s; const ins = '#{' + b.dataset.var + '}'; txt.value = txt.value.slice(0, s) + ins + txt.value.slice(e); txt.focus(); txt.setSelectionRange(s + ins.length, s + ins.length); atualiza(); }; });
+  document.getElementById('ok').onclick = async () => { if (!v('m-tit').trim()) { toast('Dê um nome para a mensagem'); return; } if (!v2) { toast('Aplique a atualização do banco primeiro'); return; } await salvar('mensagens', { id: m.id, titulo: v('m-tit').trim(), texto: txt.value, anexoUrl: anexo.url || null, anexoNome: anexo.nome || null, anexoCaminho: anexo.caminho || null, ordem: Number(v('m-ord')) || 0 }); fechar(); toast('Mensagem salva'); };
+  const del = document.getElementById('del'); if (del) del.onclick = () => confirmar('Apagar a mensagem ' + esc(m.titulo) + '?', async () => { if (!demo && m.anexoCaminho) await sb.storage.from('anexos').remove([m.anexoCaminho]); await apagar('mensagens', m.id); });
+}
+async function enviarAnexo(f) {
+  const nome = (f.name || 'arquivo').replace(/[^\w.\-]+/g, '-').slice(-60);
+  if (demo) return { url: URL.createObjectURL(f), nome: f.name, caminho: '' };
+  const caminho = uid() + '-' + nome;
+  const { error } = await sb.storage.from('anexos').upload(caminho, f, { contentType: f.type || 'application/octet-stream', cacheControl: '31536000' });
+  if (error) throw error;
+  return { url: sb.storage.from('anexos').getPublicUrl(caminho).data.publicUrl, nome: f.name, caminho };
+}
+function abrir2(titulo, corpo, rodape) { modal2.innerHTML = `<header><h3 id="m2-titulo">${titulo}</h3><button data-fechar2 aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button></header><div class="corpo">${corpo}</div>${rodape ? `<footer>${rodape}</footer>` : ''}`; fundo2.classList.add('aberto'); modal2.onclick = (e) => { if (e.target.closest('[data-fechar2]')) fechar2(); }; }
+function fechar2() { fundo2.classList.remove('aberto'); }
+function escolherCliente(cb) {
+  abrir2('Para quem?', `<label class="busca"><svg class="ic"><use href="#i-busca"/></svg><input id="ec-q" placeholder="Nome da cliente" autocomplete="off"></label><div class="lista" id="ec-l" style="margin-top:10px"></div>`);
+  const q = document.getElementById('ec-q'), l = document.getElementById('ec-l');
+  const roda = () => { const t = q.value.trim().toLowerCase(); l.innerHTML = D.clientes.filter((c) => soDig(c.telefone) && (!t || (c.nome || '').toLowerCase().includes(t))).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).slice(0, 80).map((c) => `<button class="item" data-ec="${esc(c.id)}" style="text-align:left;width:100%"><div class="av">${esc(inicial(c.nome))}</div><div><b>${esc(c.nome)}</b><p>${esc(c.telefone)}</p></div></button>`).join('') || vazio('clientes', 'Nenhuma cliente com WhatsApp.'); l.querySelectorAll('[data-ec]').forEach((b) => { b.onclick = () => { fechar2(); cb(D.clientes.find((c) => c.id === b.dataset.ec)); }; }); };
+  q.addEventListener('input', roda); roda(); setTimeout(() => q.focus(), 80);
+}
+function proxAgDe(c) { const h = hojeISO(); return ats().filter((a) => a.clienteId === c.id && a.data >= h && a.status !== 'cancelado').sort((p, q) => (p.data + p.hora).localeCompare(q.data + q.hora))[0] || ats().filter((a) => a.clienteId === c.id).sort((p, q) => (q.data || '').localeCompare(p.data || ''))[0]; }
+function enviarMsg(ctx) {
+  const lst = msgOrd();
+  abrir2('Mensagem para ' + esc((ctx.cliente.nome || '').split(' ')[0]), `<div class="lista-op">${lst.map((m) => `<button data-pm="${esc(m.id)}"><svg class="ic"><use href="#i-doc"/></svg><span><b>${esc(m.titulo)}</b><small>${esc(preencher(m.texto, ctx)).slice(0, 90)}…</small></span></button>`).join('')}<button data-pm=""><svg class="ic"><use href="#i-editar"/></svg><span><b>Mensagem em branco</b></span></button></div>`);
+  modal2.querySelectorAll('[data-pm]').forEach((b) => { b.onclick = () => { const m = D.mensagens.find((x) => x.id === b.dataset.pm); compor(ctx, m ? m.texto : '', m); }; });
+}
+function compor(ctx, texto, m) {
+  const c = ctx.cliente; const anexo = m && m.anexoUrl ? { url: m.anexoUrl, nome: m.anexoNome } : null;
+  const podeArquivo = anexo && navigator.canShare;
+  abrir2('Mensagem para ' + esc((c.nome || '').split(' ')[0]), `<div class="campo"><label for="cmp-txt">Você pode ajustar antes de enviar</label><textarea id="cmp-txt" style="min-height:200px">${esc(preencher(texto, ctx))}</textarea></div>${anexo ? `<p class="dica-txt" style="margin-top:10px"><svg class="ic" style="width:16px;height:16px;vertical-align:-3px"><use href="#i-anexo"/></svg> ${esc(anexo.nome)}: vai como link no WhatsApp${podeArquivo ? ', ou como arquivo pelo botão Compartilhar' : ''}.</p>` : ''}`,
+    `<button class="btn btn-leve" id="cmp-copiar">Copiar</button>${podeArquivo ? '<button class="btn btn-linha" id="cmp-arq"><svg class="ic"><use href="#i-anexo"/></svg>Compartilhar com arquivo</button>' : ''}<button class="btn btn-ouro" id="cmp-zap"><svg class="ic"><use href="#i-whats"/></svg>Abrir no WhatsApp</button>`);
+  const t = () => document.getElementById('cmp-txt').value;
+  document.getElementById('cmp-zap').onclick = () => { abreLink(zap(c.telefone, t() + (anexo ? '\n\n📎 ' + anexo.nome + ': ' + anexo.url : ''))); fechar2(); if (ctx.ag && ctx.ag.id) { enviadosHoje.add(ctx.ag.id); } };
+  document.getElementById('cmp-copiar').onclick = async () => { try { await navigator.clipboard.writeText(t()); toast('Texto copiado'); } catch (e) { toast('Não consegui copiar'); } };
+  const arq = document.getElementById('cmp-arq'); if (arq) arq.onclick = async () => { try { const r = await fetch(anexo.url); const b = await r.blob(); const f = new File([b], anexo.nome, { type: b.type }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: t() }); fechar2(); } else toast('Este aparelho não compartilha arquivos daqui'); } catch (e) { if (e.name !== 'AbortError') toast('Não consegui compartilhar'); } };
+}
+
+/* ---------- cobranças ---------- */
+function telaCobrancas() {
+  const devs = ats().filter((a) => a.status === 'realizado' && restante(a) > 0);
+  const porCli = new Map(); devs.forEach((a) => { const k = a.clienteId || '-'; if (!porCli.has(k)) porCli.set(k, []); porCli.get(k).push(a); });
+  const grupos = [...porCli.entries()].map(([k, l]) => ({ c: cliente(k), id: k, l: l.sort((p, q) => (q.data || '').localeCompare(p.data || '')), tot: l.reduce((s, a) => s + restante(a), 0) })).sort((p, q) => q.tot - p.tot);
+  const total = grupos.reduce((s, g) => s + g.tot, 0);
+  const q = (filtro.cob || '').toLowerCase();
+  return bannerDemo() + topo('Cobranças', `${grupos.length} cliente${grupos.length === 1 ? '' : 's'} devendo · total ${brl(total)}`, '') +
+  `<div class="ferr"><label class="busca"><svg class="ic"><use href="#i-busca"/></svg><input id="busca-cob" placeholder="Buscar por nome da cliente..." value="${esc(filtro.cob || '')}" aria-label="Buscar cobranças"></label></div>
+  <p class="dica-txt">Aparecem aqui os atendimentos concluídos em que a cliente pagou menos que o valor. Use "Concluir" ou "Registrar pagamento" no atendimento para atualizar.</p>
+  <div class="grade">${grupos.filter((g) => !q || (g.c.nome || '').toLowerCase().includes(q)).map((g) => `<div class="cartao cob"><div class="cob-cab"><b>${esc(g.c.nome)}</b><span>Devendo: <strong>${brl(g.tot)}</strong></span><button class="btn btn-leve btn-sm" data-cobrar="${esc(g.id)}"><svg class="ic"><use href="#i-whats"/></svg>Cobrar</button></div>${g.l.map((a) => `<div class="mov"><span class="sinal s">!</span><div><b>${esc(a.servico || 'Atendimento')}</b><p>${esc(dataBR(a.data))} ${esc(a.hora || '')} · total ${brl(a.valor)} · pago ${brl(pagoDe(a))}</p></div><strong style="color:var(--verm)">${brl(restante(a))}</strong><button class="btn btn-leve btn-sm" data-receber="${esc(a.id)}">Recebi</button></div>`).join('')}</div>`).join('') || `<div class="cartao">${vazio('dinheiro', 'Ninguém devendo. Tudo em dia!')}</div>`}</div>`;
+}
+
+/* ---------- importar contatos e planilhas ---------- */
+const normTxt = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const chaveTel = (t) => soDig(t).slice(-8);
+function telBR(t) { let d = soDig(t); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('55') && d.length >= 12) d = d.slice(2); if (d.length === 10 || d.length === 11) return foneBR(d); if (d.length === 8 || d.length === 9) return foneBR('31' + d); return t ? String(t).trim() : ''; }
+function qpDecode(s) { try { const bytes = []; s = s.replace(/=\r?\n/g, ''); for (let i = 0; i < s.length; i++) { if (s[i] === '=' && /^[0-9A-F]{2}$/i.test(s.substr(i + 1, 2))) { bytes.push(parseInt(s.substr(i + 1, 2), 16)); i += 2; } else bytes.push(s.charCodeAt(i)); } return new TextDecoder().decode(new Uint8Array(bytes)); } catch (e) { return s; } }
+function parseVcf(txt) {
+  txt = txt.replace(/\r\n/g, '\n').replace(/=\n/g, '=\n').replace(/\n[ \t]/g, '');
+  const out = [];
+  txt.split(/BEGIN:VCARD/i).slice(1).forEach((bloco) => {
+    const c = { nome: '', telefone: '', aniversario: '', email: '' }; let n = '', tels = [];
+    bloco.split('\n').forEach((ln) => {
+      const i = ln.indexOf(':'); if (i < 0) return; let k = ln.slice(0, i), val = ln.slice(i + 1).trim();
+      if (/ENCODING=QUOTED-PRINTABLE/i.test(k)) val = qpDecode(val);
+      val = val.replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\n/gi, ' ');
+      const base = k.split(';')[0].split('.').pop().toUpperCase();
+      if (base === 'FN') c.nome = val;
+      else if (base === 'N') n = val.split(';').slice(0, 3).reverse().filter(Boolean).join(' ').trim();
+      else if (base === 'TEL') tels.push({ v: val, cel: /CELL|MOBILE|IPHONE|WHATSAPP/i.test(k) });
+      else if (base === 'BDAY') { const m = /(\d{4}|-{2})-?(\d{2})-?(\d{2})/.exec(val); if (m) c.aniversario = m[2] + '-' + m[3]; }
+      else if (base === 'EMAIL' && !c.email) c.email = val;
+    });
+    if (!c.nome) c.nome = n;
+    const t = tels.find((x) => x.cel) || tels[0]; if (t) c.telefone = telBR(t.v);
+    if (c.nome || c.telefone) out.push(c);
+  });
+  return out;
+}
+function parseCsv(txt) {
+  txt = txt.replace(/^﻿/, ''); const prim = txt.split('\n')[0] || '';
+  const sepr = (prim.match(/;/g) || []).length > (prim.match(/,/g) || []).length ? ';' : (prim.match(/\t/g) || []).length > (prim.match(/,/g) || []).length ? '\t' : ',';
+  const linhas = []; let campo2 = '', linha = [], aspas = false;
+  for (let i = 0; i < txt.length; i++) { const ch = txt[i];
+    if (aspas) { if (ch === '"') { if (txt[i + 1] === '"') { campo2 += '"'; i++; } else aspas = false; } else campo2 += ch; }
+    else if (ch === '"') aspas = true; else if (ch === sepr) { linha.push(campo2); campo2 = ''; } else if (ch === '\n') { linha.push(campo2.replace(/\r$/, '')); linhas.push(linha); linha = []; campo2 = ''; } else campo2 += ch; }
+  if (campo2 || linha.length) { linha.push(campo2); linhas.push(linha); }
+  return linhas.filter((l) => l.some((x) => String(x).trim()));
+}
+async function carregaXlsx() { if (window.XLSX) return; await new Promise((ok, er) => { const s = document.createElement('script'); s.src = 'vendor/xlsx.mini.min.js'; s.onload = ok; s.onerror = er; document.head.append(s); }); }
+const COLS = { nome: ['nome', 'cliente', 'name', 'nome completo', 'nome do cliente', 'first name', 'given name', 'contato'], sobrenome: ['sobrenome', 'last name', 'family name'], telefone: ['telefone', 'celular', 'whatsapp', 'whats', 'fone', 'phone', 'tel', 'numero', 'telefone 1', 'phone 1 - value', 'mobile phone', 'telefone celular'], aniversario: ['aniversario', 'nascimento', 'data de nascimento', 'birthday', 'niver', 'data nascimento'], instagram: ['instagram', 'insta'], email: ['email', 'e-mail', 'e-mail 1 - value'], obs: ['observacoes', 'observacao', 'obs', 'notas', 'notes', 'anotacoes'], data: ['data', 'dia', 'data do atendimento', 'data agendamento'], hora: ['hora', 'horario', 'inicio', 'hora inicio'], fim: ['fim', 'hora fim', 'termino'], servico: ['servico', 'servicos', 'procedimento', 'servico realizado'], valor: ['valor', 'preco', 'total', 'valor total'], sinal: ['sinal', 'entrada', 'adiantamento'], status: ['status', 'situacao'] };
+function mapaCols(cab) { const m = {}; cab.forEach((h, i) => { const n = normTxt(h); for (const k in COLS) { if (m[k] == null && COLS[k].some((c) => n === c || (c.length > 4 && n.startsWith(c)))) m[k] = i; } }); return m; }
+function dataPlan(v0) { if (v0 == null || v0 === '') return ''; if (typeof v0 === 'number' && v0 > 20000) { const d = new Date(Math.round((v0 - 25569) * 864e5)); return d.toISOString().slice(0, 10); } const s = String(v0).trim(); let m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/.exec(s); if (m) { const a = m[3].length === 2 ? '20' + m[3] : m[3]; return `${a}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; } m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[0]; return ''; }
+function horaPlan(v0) { if (typeof v0 === 'number' && v0 < 1) return hhmm(Math.round(v0 * 1440)); const m = /(\d{1,2})[:h](\d{2})?/.exec(String(v0 || '')); return m ? m[1].padStart(2, '0') + ':' + (m[2] || '00') : ''; }
+const numPlan = (v0) => typeof v0 === 'number' ? v0 : Number(String(v0 || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
+async function lerPlanilha(f) {
+  let rows;
+  if (/\.xlsx?$/i.test(f.name)) { await carregaXlsx(); const wb = window.XLSX.read(await f.arrayBuffer(), { type: 'array' }); rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }); }
+  else rows = parseCsv(await f.text());
+  let hi = rows.findIndex((r) => { const m = mapaCols(r); return m.nome != null || m.telefone != null; }); if (hi < 0) hi = 0;
+  const m = mapaCols(rows[hi]); const dados = rows.slice(hi + 1);
+  const temAgenda = m.data != null && (m.servico != null || m.hora != null);
+  const pega = (r, k) => (m[k] != null ? r[m[k]] : '');
+  const itens = dados.map((r) => ({ nome: [String(pega(r, 'nome') || '').trim(), String(pega(r, 'sobrenome') || '').trim()].filter(Boolean).join(' '), telefone: telBR(pega(r, 'telefone')), aniversario: (dataPlan(pega(r, 'aniversario')) || '').slice(5), instagram: String(pega(r, 'instagram') || ''), obs: String(pega(r, 'obs') || ''),
+    ag: temAgenda ? { data: dataPlan(pega(r, 'data')), hora: horaPlan(pega(r, 'hora')), horaFim: horaPlan(pega(r, 'fim')), servico: String(pega(r, 'servico') || ''), valor: numPlan(pega(r, 'valor')), sinal: numPlan(pega(r, 'sinal')), status: /cancel/i.test(pega(r, 'status')) ? 'cancelado' : '' } : null })).filter((x) => x.nome || x.telefone);
+  return { itens, temAgenda };
+}
+function formImportar() {
+  const temPicker = 'contacts' in navigator && 'ContactsManager' in window;
+  abrir('Importar clientes', `<div class="imp-op">
+    ${temPicker ? `<button class="btn btn-ouro" id="imp-pick"><svg class="ic"><use href="#i-clientes"/></svg>Escolher dos contatos do celular</button>` : ''}
+    <label class="btn ${temPicker ? 'btn-cafe' : 'btn-ouro'} enviar-ft"><svg class="ic"><use href="#i-tel"/></svg>Arquivo de contatos (.vcf)<input type="file" accept=".vcf,text/vcard,text/x-vcard,text/directory" id="imp-vcf"></label>
+    <label class="btn btn-linha enviar-ft"><svg class="ic"><use href="#i-doc"/></svg>Planilha (Excel ou CSV)<input type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" id="imp-plan"></label></div>
+    <details class="como"><summary>iPhone: como tirar todos os contatos</summary><ol><li>Abra o app <b>Contatos</b> e toque em <b>Listas</b> (canto de cima, à esquerda).</li><li>Toque e segure <b>Todos os Contatos</b> e escolha <b>Exportar</b>.</li><li>Salve em <b>Arquivos</b>.</li><li>Volte aqui, toque em <b>Arquivo de contatos (.vcf)</b> e escolha o arquivo.</li></ol><p>No próximo passo você marca quem entra como cliente.</p></details>
+    <details class="como"><summary>Android: como tirar os contatos</summary><ol><li>No Chrome do Android, use o botão <b>Escolher dos contatos do celular</b>, se ele aparecer.</li><li>Ou: app <b>Contatos</b> → Configurações → <b>Exportar</b> → salve o arquivo .vcf e escolha aqui.</li></ol></details>
+    <details class="como"><summary>Do app Minha Agenda</summary><p>Se a Thalita conseguir uma planilha (Excel ou CSV) de clientes ou de agendamentos do Minha Agenda, escolha em <b>Planilha</b>: o app reconhece as colunas sozinho (nome, telefone, aniversário, data, hora, serviço, valor). Se o Minha Agenda não tiver exportação, peça ao suporte deles uma cópia dos seus dados (pela LGPD, ela tem direito a receber).</p></details>`);
+  const pick = document.getElementById('imp-pick');
+  if (pick) pick.onclick = async () => { try { const cs = await navigator.contacts.select(['name', 'tel'], { multiple: true }); previaImport(cs.map((c) => ({ nome: (c.name || [])[0] || '', telefone: telBR((c.tel || [])[0] || '') })).filter((x) => x.nome || x.telefone), false, 'Contatos do celular'); } catch (e) { toast('Não consegui abrir os contatos'); } };
+  document.getElementById('imp-vcf').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; previaImport(parseVcf(await f.text()), false, f.name); };
+  document.getElementById('imp-plan').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const r = await lerPlanilha(f); previaImport(r.itens, r.temAgenda, f.name); } catch (err) { console.error(err); toast('Não consegui ler a planilha'); } };
+}
+function previaImport(itens, temAgenda, fonte) {
+  const existentes = new Map(D.clientes.filter((c) => chaveTel(c.telefone)).map((c) => [chaveTel(c.telefone), c]));
+  const porNome = new Map(D.clientes.map((c) => [normTxt(c.nome), c]));
+  const vistos = new Set();
+  const lst = itens.map((x, i) => { const k = chaveTel(x.telefone); const dup = (k && existentes.get(k)) || (!k && porNome.get(normTxt(x.nome))); const repetido = k && vistos.has(k); if (k) vistos.add(k); return Object.assign({ i, dup, repetido }, x); });
+  const novos = lst.filter((x) => !x.dup && !x.repetido);
+  const MAX = 400;
+  abrir('Revisar importação', `<p class="dica-txt">${esc(fonte)}: ${itens.length} ${temAgenda ? 'linhas com agendamentos' : 'contatos'}. ${lst.length - novos.length} já estão cadastrados ou repetidos e vêm desmarcados.${temAgenda ? ' Os agendamentos dessas linhas também entram na agenda.' : ''}</p>
+    <div class="ferr" style="gap:8px"><label class="busca"><svg class="ic"><use href="#i-busca"/></svg><input id="imp-q" placeholder="Filtrar" autocomplete="off"></label><button class="btn btn-leve btn-sm" id="imp-todos">Marcar todos</button><button class="btn btn-leve btn-sm" id="imp-nenhum">Desmarcar</button>${sel('imp-org', 'Origem', 'Indicação', ORIGENS.map((o) => [o, o]))}</div>
+    <div class="imp-lista" id="imp-l">${lst.slice(0, temAgenda ? 2000 : 5000).map((x) => `<label class="imp-i ${x.dup || x.repetido ? 'dup' : ''}" data-nm="${esc(normTxt(x.nome + ' ' + x.telefone))}"><input type="checkbox" data-imp="${x.i}" ${x.dup || x.repetido ? '' : 'checked'}><span><b>${esc(x.nome || '(sem nome)')}</b><small>${esc(x.telefone || 'sem telefone')}${x.aniversario ? ' · niver ' + esc(x.aniversario.split('-').reverse().join('/')) : ''}${x.ag && x.ag.data ? ' · ' + dataBR(x.ag.data) + ' ' + esc(x.ag.servico || '') : ''}${x.dup ? ' · já cadastrada' : x.repetido ? ' · repetido' : ''}</small></span></label>`).join('')}</div>${lst.length > MAX ? '' : ''}`,
+    `<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="imp-ok"><svg class="ic"><use href="#i-enviar"/></svg>Importar <span id="imp-n">${novos.length}</span></button>`);
+  const conta = () => { document.getElementById('imp-n').textContent = modal.querySelectorAll('[data-imp]:checked').length; };
+  modal.querySelectorAll('[data-imp]').forEach((x) => x.addEventListener('change', conta));
+  document.getElementById('imp-todos').onclick = () => { modal.querySelectorAll('.imp-i:not([hidden]) [data-imp]').forEach((x) => { x.checked = true; }); conta(); };
+  document.getElementById('imp-nenhum').onclick = () => { modal.querySelectorAll('.imp-i:not([hidden]) [data-imp]').forEach((x) => { x.checked = false; }); conta(); };
+  document.getElementById('imp-q').addEventListener('input', (e) => { const q = normTxt(e.target.value); modal.querySelectorAll('.imp-i').forEach((l) => { l.hidden = q && !l.dataset.nm.includes(q); }); });
+  document.getElementById('imp-ok').onclick = async () => {
+    const marc = [...modal.querySelectorAll('[data-imp]:checked')].map((x) => lst[+x.dataset.imp]);
+    if (!marc.length) { toast('Marque pelo menos um'); return; }
+    const org = v('imp-org'); const btn = document.getElementById('imp-ok'); btn.disabled = true; btn.textContent = 'Importando…';
+    try {
+      const idPorChave = new Map(); D.clientes.forEach((c) => { if (chaveTel(c.telefone)) idPorChave.set(chaveTel(c.telefone), c.id); idPorChave.set('n:' + normTxt(c.nome), c.id); });
+      const novosCli = []; const visto2 = new Set();
+      marc.forEach((x) => { const k = chaveTel(x.telefone) || 'n:' + normTxt(x.nome); if (idPorChave.has(k) || visto2.has(k)) return; visto2.add(k); novosCli.push({ nome: x.nome || x.telefone, telefone: x.telefone, aniversario: x.aniversario || '', instagram: x.instagram || '', obs: x.obs || '', origem: org }); });
+      const criados = await salvarVarios('clientes', novosCli);
+      criados.forEach((c) => { if (chaveTel(c.telefone)) idPorChave.set(chaveTel(c.telefone), c.id); idPorChave.set('n:' + normTxt(c.nome), c.id); });
+      let nAg = 0;
+      if (temAgenda) {
+        const ags = marc.filter((x) => x.ag && x.ag.data).map((x) => { const cid = idPorChave.get(chaveTel(x.telefone)) || idPorChave.get('n:' + normTxt(x.nome)); const st = x.ag.status || (x.ag.data < hojeISO() ? 'realizado' : 'confirmado'); return { tipo: 'atendimento', clienteId: cid, data: x.ag.data, hora: x.ag.hora || null, horaFim: x.ag.horaFim || (x.ag.hora ? hhmm(minutos(x.ag.hora) + 60) : null), servico: x.ag.servico, valor: x.ag.valor || 0, sinal: x.ag.sinal || 0, status: st, local: 'Ateliê', obs: 'Importado de ' + fonte }; });
+        nAg = (await salvarVarios('agenda', ags)).length;
+      }
+      fechar(); toast(`${criados.length} cliente(s)${temAgenda ? ' e ' + nAg + ' agendamento(s)' : ''} importado(s)`);
+    } catch (e) { console.error(e); toast('Erro ao importar: ' + (e.message || '')); btn.disabled = false; btn.textContent = 'Importar'; }
+  };
+}
+async function salvarVarios(col, arr) {
+  if (!arr.length) return [];
+  if (demo) { const out = arr.map((o) => Object.assign({}, o, { id: uid() })); D[col].push(...out); render(); return out; }
+  const out = [];
+  for (let i = 0; i < arr.length; i += 200) { const { data, error } = await sb.from(col).insert(arr.slice(i, i + 200).map((o) => paraDB(o))).select(); if (error) throw error; out.push(...data.map(doDB)); }
+  D[col].push(...out); render(); return out;
+}
+
+/* ---------- anamnese ---------- */
+const ANAM = [['pele', 'Tipo de pele', ['', 'Seca', 'Normal', 'Mista', 'Oleosa', 'Sensível']], ['alergias', 'Alergias (produtos, cosméticos, látex)'], ['condicoes', 'Condições de pele (acne, rosácea, melasma, cicatrizes)'], ['lentes', 'Usa lentes de contato?', ['', 'Não', 'Sim']], ['cilios', 'Cílios postiços', ['', 'Gosta', 'Não gosta', 'Indiferente']], ['estilo', 'Estilo de make preferido', ['', 'Natural', 'Iluminada', 'Marcante', 'Glam']], ['nao_gosta', 'O que ela não gosta (cores, produtos, efeitos)'], ['obs', 'Observações da Thalita']];
+function formAnamnese(c) {
+  const an = c.anamnese || {};
+  abrir('Anamnese de ' + esc((c.nome || '').split(' ')[0]), `<div class="form">${ANAM.map(([k, r, ops]) => ops ? sel('an-' + k, r, an[k] || '', ops.map((o) => [o, o || 'Não informado'])) : area('an-' + k, r, an[k] || '')).join('')}</div><p class="dica-txt" style="margin-top:12px">Atualizada em ${an.atualizada ? dataBR(an.atualizada) : 'nunca'}.</p>`,
+    `<button class="btn btn-linha" data-fechar>Cancelar</button><button class="btn btn-ouro" id="ok">Salvar</button>`);
+  document.getElementById('ok').onclick = async () => { if (!v2) { toast('Aplique a atualização do banco primeiro'); return; } const n = { atualizada: hojeISO() }; ANAM.forEach(([k]) => { n[k] = v('an-' + k); }); await salvar('clientes', Object.assign({}, c, { anamnese: n })); fechar(); toast('Anamnese salva'); };
+}
+
+/* ---------- uso do armazenamento ---------- */
+async function mostraUso(el) {
+  if (!el) return;
+  if (demo || !v2) { el.innerHTML = '<p class="dica-txt">Disponível depois da atualização do banco.</p>'; return; }
+  const { data, error } = await sb.rpc('uso_armazenamento'); if (error || !data) { el.innerHTML = '<p class="dica-txt">Não consegui medir agora.</p>'; return; }
+  const mb = (b) => (b / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB';
+  const barra = (usado, lim, rot) => { const p = Math.min(100, (usado / lim) * 100); return `<div class="uso"><div class="uso-t"><span>${rot}</span><b>${mb(usado)} de ${mb(lim)}</b></div><div class="meta" style="background:var(--bege)"><i style="width:${Math.max(1, p)}%;background:${p > 80 ? 'var(--verm)' : 'linear-gradient(90deg,var(--ouro),var(--ouro-c))'}"></i></div></div>`; };
+  const l = data.linhas || {};
+  el.innerHTML = barra(data.banco_bytes, 500 * 1048576, 'Banco de dados (textos)') + barra(data.arquivos_bytes, 1024 * 1048576, `Fotos e arquivos (${data.arquivos_qtd})`) + `<p class="dica-txt" style="margin-top:10px">${l.clientes} clientes · ${l.agenda} agendamentos · ${l.documentos} documentos · ${l.lancamentos} lançamentos. Cada agendamento ocupa menos de 1 KB, então o plano grátis comporta dezenas de milhares. As fotos são reduzidas antes de subir.</p>`;
+}
+
+/* ---------- relatórios de clientes (Financeiro) ---------- */
+function blocoClientesRel() {
+  const h = hojeISO(), ini12 = maisDias(h, -365);
+  const real = ats().filter((a) => a.status === 'realizado' && a.data >= ini12 && a.data <= h);
+  const porCli = agrupa(real, (a) => a.clienteId, (a) => a.valor).filter(([k]) => k !== 'Não informado');
+  const primeira = new Map(); ats().filter((a) => a.status === 'realizado').forEach((a) => { const p = primeira.get(a.clienteId); if (!p || a.data < p) primeira.set(a.clienteId, a.data); });
+  const recNovas = real.filter((a) => (primeira.get(a.clienteId) || '') >= ini12).reduce((s, a) => s + (Number(a.valor) || 0), 0);
+  const recTot = real.reduce((s, a) => s + (Number(a.valor) || 0), 0);
+  const pNovas = recTot ? Math.round((recNovas / recTot) * 100) : 0;
+  const p = periodo(); const novasPer = D.clientes.filter((c) => noIntervalo((c.criadoEm || '').slice(0, 10), p)).length;
+  return `<div class="grade g2" style="margin-top:16px">
+    <div class="cartao"><h2>Clientes <small>últimos 12 meses</small></h2><div class="dl"><div><small>Total de clientes</small><b>${D.clientes.length}</b></div><div><small>Novas em ${esc(p.nome.toLowerCase())}</small><b>${novasPer}</b></div></div>
+      <p style="font-size:13px;color:var(--taupe);margin:14px 0 6px">Receita por tipo de cliente</p><div class="pilha"><i style="width:${100 - pNovas}%;background:${COR_REC}" title="Antigas"></i><i style="width:${pNovas}%;background:${COR_DESP}" title="Novas"></i></div><div class="legenda" style="margin-top:6px"><span><i style="background:${COR_REC}"></i>Antigas ${100 - pNovas}%</span><span><i style="background:${COR_DESP}"></i>Novas ${pNovas}%</span></div></div>
+    <div class="cartao"><h2>Melhores clientes <small>por receita, 12 meses</small></h2>${porCli.length ? `<table class="tabela"><thead><tr><th>#</th><th>Nome</th><th class="num">Receita</th></tr></thead><tbody>${porCli.slice(0, 12).map(([id, val], i) => `<tr class="clicavel" data-ficha="${esc(id)}"><td>${i + 1}º</td><td>${esc(cliente(id).nome)}</td><td class="num">${brl(val)}</td></tr>`).join('')}</tbody></table>` : vazio('clientes', 'Sem atendimentos realizados ainda.')}</div>
+  </div>`;
+}
+function blocoFluxo() {
+  const p = periodo(); if (fin.modo === 'ano') {
+    const s = seriesMeses(fin.ano + '-12', 12).filter((x) => x.k <= hojeISO().slice(0, 7)); if (!s.length) return '';
+    const comRec = s.filter((x) => x.rec > 0); const melhor = comRec.slice().sort((a, b) => b.rec - a.rec)[0], pior = comRec.slice().sort((a, b) => a.rec - b.rec)[0]; const media = comRec.length ? comRec.reduce((t, x) => t + x.rec, 0) / comRec.length : 0;
+    return `<div class="cartao" style="margin-top:16px"><h2>Desempenho do ano</h2><div class="dl"><div><small>▲ Melhor mês</small><b style="color:var(--verde)">${melhor ? brl(melhor.rec) : '-'}</b>${melhor ? `<small>${esc(melhor.nome)}</small>` : ''}</div><div><small>▼ Pior mês</small><b style="color:var(--verm)">${pior ? brl(pior.rec) : '-'}</b>${pior ? `<small>${esc(pior.nome)}</small>` : ''}</div><div><small>Ganho médio</small><b>${brl(media)}</b></div></div></div>`;
+  }
+  const n = numeros(p); const mapa = new Map();
+  n.real.forEach((a) => { const r = mapa.get(a.data) || { r: 0, d: 0 }; r.r += Number(a.valor) || 0; mapa.set(a.data, r); });
+  n.ent.forEach((l) => { const r = mapa.get(l.data) || { r: 0, d: 0 }; r.r += Number(l.valor) || 0; mapa.set(l.data, r); });
+  n.sai.forEach((l) => { const r = mapa.get(l.data) || { r: 0, d: 0 }; r.d += Number(l.valor) || 0; mapa.set(l.data, r); });
+  const ds = [...mapa.keys()].sort();
+  return `<div class="cartao" style="margin-top:16px"><h2>Fluxo de caixa diário <small>dias sem movimento não aparecem</small></h2>${ds.length ? `<table class="tabela"><thead><tr><th>Dia</th><th class="num">Receita</th><th class="num">Despesa</th><th class="num">Saldo</th></tr></thead><tbody>${ds.map((d) => { const r = mapa.get(d); return `<tr><td>${esc(dataBR(d).slice(0, 5))} <small style="color:var(--taupe)">${diaSemana(d)}</small></td><td class="num">${brl(r.r)}</td><td class="num">${brl(r.d)}</td><td class="num" style="color:${r.r - r.d < 0 ? 'var(--verm)' : 'inherit'}">${brl(r.r - r.d)}</td></tr>`; }).join('')}</tbody></table>` : vazio('dinheiro', 'Sem movimento no período.')}</div>`;
+}
+
+/* ---------- cliques do CRM ---------- */
+async function cliquesCRM(t, ds) {
+  if (ds.fab !== undefined) { document.getElementById('fab').classList.toggle('aberto'); return true; }
+  if (t.closest('.fab-menu')) document.getElementById('fab').classList.remove('aberto');
+  if (ds.verAg) { verAg(D.agenda.find((x) => x.id === ds.verAg)); return true; }
+  if (ds.novoHora) { formAg({ data: diaSel, hora: ds.novoHora, horaFim: hhmm(minutos(ds.novoHora) + 60) }); return true; }
+  if (ds.whatsAg) { menuWhats(D.agenda.find((x) => x.id === ds.whatsAg)); return true; }
+  if (ds.delAg) { const a = D.agenda.find((x) => x.id === ds.delAg); confirmar('Apagar o agendamento de ' + esc(cliente(a.clienteId).nome) + '?', () => apagar('agenda', a.id)); return true; }
+  if (ds.bloqueio !== undefined) { formBloqueio(); return true; }
+  if (ds.espera !== undefined) { telaEspera(); return true; }
+  if (ds.verEspera) { formEspera(D.agenda.find((x) => x.id === ds.verEspera)); return true; }
+  if (ds.agendarEspera) { const e = D.agenda.find((x) => x.id === ds.agendarEspera); formAg(Object.assign({}, e, { data: e.data || diaSel, hora: '09:00', tipo: 'espera' })); return true; }
+  if (ds.sem) { diaSel = maisDias(diaSel, Number(ds.sem)); render(); return true; }
+  if (ds.mesAg !== undefined) { mesAg.mes = diaSel.slice(0, 7); verMes(); return true; }
+  if (ds.mesNav) { const [a, m] = mesAg.mes.split('-').map(Number); const d = new Date(a, m - 1 + Number(ds.mesNav), 1); mesAg.mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); verMes(); return true; }
+  if (ds.mesLista) { mesAg.lista = ds.mesLista === '1'; verMes(); return true; }
+  if (ds.diaMes) { diaSel = ds.diaMes; fechar(); if (aba !== 'agenda') irPara('agenda'); else render(); return true; }
+  if (ds.irAg) { const a = D.agenda.find((x) => x.id === ds.irAg); fechar(); if (a.data) diaSel = a.data; if (aba !== 'agenda') irPara('agenda'); else render(); setTimeout(() => verAg(a), 60); return true; }
+  if (ds.buscaAg !== undefined) { buscarAg(); return true; }
+  if (ds.aniv !== undefined) { verAniversariantes(); return true; }
+  if (ds.parabens) { const c = D.clientes.find((x) => x.id === ds.parabens); const m = msgPorTitulo('aniversário'); compor({ cliente: c, ag: {} }, m ? m.texto : 'Feliz aniversário, #{cliente}! Um beijo da Thalita.', m); return true; }
+  if (ds.lembretes !== undefined) { verLembretes(diaSel); return true; }
+  if (ds.lembretesDia) { verLembretes(ds.lembretesDia); return true; }
+  if (ds.lembrar) { const a = D.agenda.find((x) => x.id === ds.lembrar); const m = msgPorTitulo('lembrete'); compor({ cliente: cliente(a.clienteId), ag: a }, m ? m.texto : 'Oi, #{cliente}! Lembrete do seu horário #{data_horario}.', m); const o = modal2.querySelector('#cmp-zap'); if (o) { const f = o.onclick; o.onclick = () => { f(); enviadosHoje.add(a.id); verLembretes(verLembretes.dia); }; } return true; }
+  if (ds.pdfAg !== undefined) { pdfAgenda(); return true; }
+  if (ds.expediente !== undefined) { formExpediente(); return true; }
+  if (ds.novaMsg !== undefined) { formMensagem(); return true; }
+  if (ds.edMsg) { formMensagem(D.mensagens.find((x) => x.id === ds.edMsg)); return true; }
+  if (ds.enviarMsg) { const m = D.mensagens.find((x) => x.id === ds.enviarMsg); escolherCliente((c) => compor({ cliente: c, ag: proxAgDe(c) || {} }, m.texto, m)); return true; }
+  if (ds.msgCli) { const c = D.clientes.find((x) => x.id === ds.msgCli); if (!soDig(c.telefone)) { toast('Cliente sem WhatsApp cadastrado'); return true; } enviarMsg({ cliente: c, ag: proxAgDe(c) || {} }); return true; }
+  if (ds.anamnese) { formAnamnese(D.clientes.find((x) => x.id === ds.anamnese)); return true; }
+  if (ds.importar !== undefined) { formImportar(); return true; }
+  if (ds.receber) { formPagamento(D.agenda.find((x) => x.id === ds.receber)); return true; }
+  if (ds.cobrar) { const c = cliente(ds.cobrar); const l = ats().filter((a) => a.clienteId === ds.cobrar && a.status === 'realizado' && restante(a) > 0); const m = msgPorTitulo('cobrança'); compor({ cliente: c, ag: l[0] || {}, restante: l.reduce((s, a) => s + restante(a), 0) }, m ? m.texto : 'Oi, #{cliente}! Passando para lembrar do valor de #{restante}. Pix: #{pix}.', m); return true; }
+  if (ds.cfiltro) { filtro.cli = ds.cfiltro; render(); return true; }
+  return false;
+}
+
 /* ---------- render e eventos ---------- */
 const tela = document.getElementById('tela');
-const telas = { hoje: telaHoje, agenda: telaAgenda, clientes: telaClientes, documentos: telaDocumentos, financeiro: telaFinanceiro, servicos: telaServicos, fotos: telaFotos, catalogo: telaCatalogo, site: telaSite };
+const telas = { hoje: telaHoje, agenda: telaAgenda, clientes: telaClientes, documentos: telaDocumentos, financeiro: telaFinanceiro, servicos: telaServicos, fotos: telaFotos, catalogo: telaCatalogo, site: telaSite, mensagens: telaMensagens, cobrancas: telaCobrancas };
 function render() {
   document.getElementById('nav').innerHTML = navHTML(); document.getElementById('inferior').innerHTML = navBaixo();
   if (aba === 'site' && tela.querySelector('#s-hero_titulo') && tela.contains(document.activeElement) && document.activeElement.id && document.activeElement.id.startsWith('s-')) return; /* não apaga o que está sendo digitado */
-  const foco = document.activeElement && document.activeElement.id === 'busca' ? document.getElementById('busca').selectionStart : null;
+  const fid = document.activeElement && ['busca', 'busca-msg', 'busca-cob'].includes(document.activeElement.id) ? document.activeElement.id : null; const foco = fid ? document.activeElement.selectionStart : null;
   tela.innerHTML = telas[aba]();
-  if (foco !== null) { const b = document.getElementById('busca'); if (b) { b.focus(); b.setSelectionRange(foco, foco); } }
+  if (foco !== null) { const b = document.getElementById(fid); if (b) { b.focus(); b.setSelectionRange(foco, foco); } }
   if (aba === 'financeiro') ligaDica();
+  if (aba === 'agenda') ligaAgenda();
 }
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('button,[data-ficha],a'); if (!t) return;
   const ds = t.dataset;
+  if (await cliquesCRM(t, ds)) return;
   if (ds.aba) return irPara(ds.aba);
   if (ds.mais !== undefined) return menuMais();
   if (ds.conta !== undefined) return telaConta();
@@ -906,7 +1465,7 @@ document.addEventListener('click', async (e) => {
   if (ds.edAg) return formAg(D.agenda.find((x) => x.id === ds.edAg));
   if (ds.novaCli !== undefined) return formCliente();
   if (ds.edCli) return formCliente(D.clientes.find((x) => x.id === ds.edCli));
-  if (ds.ficha) { fichaId = ds.ficha; render(); scrollTo(0, 0); return; }
+  if (ds.ficha) { fichaId = ds.ficha; fechar(); fechar2(); if (aba !== 'clientes') { aba = 'clientes'; try { history.replaceState(null, '', '#clientes'); } catch (er) { } } render(); scrollTo(0, 0); return; }
   if (ds.voltar !== undefined) { fichaId = null; render(); return; }
   if (ds.novoDoc) return formDoc({ tipo: ds.novoDoc, clienteId: ds.cli || '' });
   if (ds.verDoc) return verDoc(D.documentos.find((x) => x.id === ds.verDoc));
@@ -934,12 +1493,14 @@ document.addEventListener('click', async (e) => {
   if (ds.origem) { filtro.origem = ds.origem; render(); return; }
   if (ds.tipo) { filtro.tipo = ds.tipo; render(); return; }
 });
-document.addEventListener('input', (e) => { if (e.target.id === 'busca') { filtro.busca = e.target.value; render(); } });
+document.addEventListener('input', (e) => { const k = { busca: 'busca', 'busca-msg': 'msg', 'busca-cob': 'cob' }[e.target.id]; if (k) { filtro[k] = e.target.value; render(); } });
 document.addEventListener('change', (e) => {
   const el = e.target;
   const id = el.dataset && el.dataset.cat; if (id) { selCatalogo.mexeu = true; if (el.checked) selCatalogo.add(id); else selCatalogo.delete(id); render(); return; }
   if (el.id === 'f-mes' && el.value) { fin.mes = el.value; render(); return; }
   if (el.id === 'f-ano') { fin.ano = el.value; render(); return; }
+  if (el.id === 'f-origem') { filtro.origem = el.value; render(); return; }
+  if (el.id === 'ver-cancelados') { agVer.cancelados = el.checked; render(); return; }
   if (el.id === 'up-fotos' && el.files.length) { const cat = ['noiva', 'penteado', 'social'].includes(filtro.foto) ? filtro.foto : 'social'; enviarArquivos([...el.files], cat); }
 });
 render();
